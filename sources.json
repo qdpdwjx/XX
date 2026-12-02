@@ -22,32 +22,39 @@
       "_note": "山东本地 EPG（sggc/SD-EPG），地市台/青岛 QTV/山东省级台都有，作为首源"
     },
     {
+      "name": "SD-EPG-agg",
+      "url": "https://raw.githubusercontent.com/sggc/SD-EPG/main/EPG/sggc.xml.gz",
+      "priority": 1,
+      "enabled": true,
+      "_note": "同仓库聚合包，地市台更新比 sdm 快（能到明天），用来补 sdm 里已过期的频道"
+    },
+    {
       "name": "112114-origin",
       "url": "https://epg.112114.xyz/pp.xml",
-      "priority": 1,
+      "priority": 2,
       "enabled": true,
       "_note": "112114 原站，地市台数据最新；GitHub Actions 在海外，偶尔连不上，失败会自动走下面的镜像"
     },
     {
-      "name": "112114",
-      "url": "https://gitee.com/taksssss/tv/raw/main/epg/112114.xml.gz",
-      "priority": 4,
-      "enabled": true,
-      "_note": "112114 的 Gitee 镜像，国内直连稳定，但节目表可能比当天晚一天"
-    },
-    {
       "name": "epg.pw",
       "url": "https://epg.pw/xmltv/epg_CN.xml.gz",
-      "priority": 2,
+      "priority": 3,
       "enabled": true,
       "_note": "覆盖最全（700+ 频道，含付费/咪咕），原始时区 +0000，脚本会转成 +0800"
     },
     {
       "name": "51zmt",
       "url": "https://gitee.com/taksssss/tv/raw/main/epg/51zmt.xml.gz",
-      "priority": 3,
+      "priority": 4,
       "enabled": true,
       "_note": "老张的 EPG，CCTV/卫视时间准确，用来补 112114 缺的时段"
+    },
+    {
+      "name": "112114",
+      "url": "https://gitee.com/taksssss/tv/raw/main/epg/112114.xml.gz",
+      "priority": 5,
+      "enabled": true,
+      "_note": "112114 的 Gitee 镜像，国内直连稳定，但节目表可能比当天晚一天"
     },
     {
       "name": "erw",
