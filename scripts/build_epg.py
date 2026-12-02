@@ -38,7 +38,7 @@ DEFAULT_UA = (
 # CCTV1 综合 / CCTV-1 / CCTV1高清 之类统一成 CCTV1
 CCTV_RE = re.compile(
     r"^CCTV-?(\d{1,2})"
-    r"(?:综合|财经|综艺|中文国际|体育赛事|体育|电影|军事农业|军事|农业|电视剧|"
+    r"(?:综合|财经|综艺|中文国际|体育赛事|体育|电影|军事农业|军事|农业|国防军事|电视剧|"
     r"纪录|纪录片|记录|科教|戏曲|社会与法|新闻|少儿|音乐|农业农村|奥林匹克|高清|超高清|HD|SD)?$"
 )
 
@@ -282,6 +282,20 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
                 if c:
                     known.add(c)
 
+    # 定制清单里出现的频道（canon id），给 only_lists 的源做白名单
+    list_cids = set()
+    for spec in cfg.get("channel_lists", []):
+        rel = spec.get("file")
+        if not rel:
+            continue
+        path = rel if os.path.isabs(rel) else os.path.join(REPO, rel)
+        if not os.path.exists(path):
+            continue
+        for nm in load_playlist(path):
+            cid = canon_of(nm, aliases, known)
+            if cid:
+                list_cids.add(cid)
+
     # 时间窗口
     now = datetime.now(CST).replace(microsecond=0, second=0)
     window_start = now - timedelta(hours=float(cfg.get("hours_back", 12)))
@@ -304,9 +318,13 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
                 if ch["icon"]:
                     icons[cid] = ch["icon"]
 
+        only_lists = bool(src.get("only_lists"))
         for p in progs:
             cid = raw_map.get((idx, p["channel"]))
             if not cid:
+                continue
+            # only_lists 的源（体积大、频道杂）只往清单包里补数据，不进完整包
+            if only_lists and cid not in list_cids:
                 continue
             if p["start"] < window_start or p["start"] > window_end:
                 continue
