@@ -60,6 +60,16 @@ def log(msg: str) -> None:
 
 
 def fetch(url: str, timeout: float, ua: str, retries: int) -> bytes:
+    if url.startswith("file://"):
+        path = url[7:]
+        if re.match(r"^/[A-Za-z]:", path):  # Windows 下的 file:///C:/...
+            path = path[1:]
+        with open(path, "rb") as fh:
+            data = fh.read()
+        if data[:2] == b"\x1f\x8b":
+            data = gzip.decompress(data)
+        return data
+
     last_err = None
     for attempt in range(retries + 1):
         try:

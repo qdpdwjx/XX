@@ -15,6 +15,13 @@
   ],
   "sources": [
     {
+      "name": "SD-EPG",
+      "url": "https://raw.githubusercontent.com/sggc/SD-EPG/main/EPG/sdm.xml.gz",
+      "priority": 0,
+      "enabled": true,
+      "_note": "山东本地 EPG（sggc/SD-EPG），地市台/青岛 QTV/山东省级台都有，作为首源"
+    },
+    {
       "name": "112114-origin",
       "url": "https://epg.112114.xyz/pp.xml",
       "priority": 1,
