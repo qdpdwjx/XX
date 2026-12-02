@@ -18,6 +18,25 @@
 | 频道对照表 | `https://qdpdwjx.github.io/epg/channels.txt` |
 | 生成状态 / 各源成败 | `https://qdpdwjx.github.io/epg/status.json` |
 
+## 国内加速（jsDelivr）
+
+`*.github.io` 在国内经常抽风，所以工作流会把产物额外推到一个 `dist` 分支（每次单条提交强推，仓库不会堆积历史），由 jsDelivr 回源，换成下面的地址即可：
+
+| 用途 | 地址 |
+| --- | --- |
+| 完整包 | `https://gcore.jsdelivr.net/gh/qdpdwjx/epg@dist/epg.xml.gz` |
+| 未压缩版 | `https://gcore.jsdelivr.net/gh/qdpdwjx/epg@dist/epg.xml` |
+| 精简包 | `https://gcore.jsdelivr.net/gh/qdpdwjx/epg@dist/epg-mini.xml.gz` |
+| 清单专用包 | `https://gcore.jsdelivr.net/gh/qdpdwjx/epg@dist/epg-wjx.xml.gz` |
+| 生成状态 | `https://gcore.jsdelivr.net/gh/qdpdwjx/epg@dist/status.json` |
+
+注意事项：
+
+- 用 `gcore.jsdelivr.net`，`cdn.jsdelivr.net` 在很多国内网络下会被重置
+- jsDelivr 单文件上限 20 MB，`epg.xml` 目前 13 MB 左右还在限内，以后真涨到 20 MB 以上这条就只能用 `.gz` 或走 Pages
+- 分支文件会被 CDN 缓存，工作流推完会自动调 `purge.jsdelivr.net` 清一次；手动清可以把 URL 换成 `https://purge.jsdelivr.net/gh/qdpdwjx/epg@dist/epg-wjx.xml.gz`
+- 想拿固定不变的地址（缓存更久），可以给 `dist` 打个日期 tag，用 `@tag` 引用，但每次都得换地址
+
 ## 在 TVBox 里怎么填
 
 ```json

@@ -565,6 +565,7 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
 
 
 def write_index(out_dir: str, st: dict, order, display) -> None:
+    JSD_GH = "qdpdwjx/epg@dist"
     rows = "\n".join(
         f"      <tr><td>{s['name']}</td><td class='{'ok' if s['ok'] else 'bad'}'>"
         f"{'成功' if s['ok'] else '失败'}</td><td>{s.get('channels','-')}</td>"
@@ -582,6 +583,8 @@ def write_index(out_dir: str, st: dict, order, display) -> None:
             f'    <h2>按清单出包 · {info["name"]}</h2>\n'
             f'    <p>订阅：<a href="{info["output"]}">{info["output"]}</a>'
             f' · 对照表：<a href="{prefix}-channels.txt">{prefix}-channels.txt</a></p>\n'
+            f'    <p>国内加速：<a href="https://gcore.jsdelivr.net/gh/{JSD_GH}/{info["output"]}">'
+            f'gcore.jsdelivr.net/gh/{JSD_GH}/{info["output"]}</a></p>\n'
             f'    <p>清单 {info["total"]} 个频道，命中 {info["matched"]} 个；'
             f'无节目数据 {info["missing"]} 个{("：" + miss + more) if miss else ""}</p>\n'
             f'  </div>'
@@ -627,6 +630,8 @@ def write_index(out_dir: str, st: dict, order, display) -> None:
   <div class="card">
     <h2>订阅地址</h2>
     <p>完整包：<a href="epg.xml.gz">epg.xml.gz</a> · <a href="epg.xml">epg.xml</a>（未压缩，体积大）</p>
+    <p>国内加速（jsDelivr，Pages 抽风时换这个）：<br>
+      <a href="https://gcore.jsdelivr.net/gh/{JSD_GH}/epg.xml.gz">https://gcore.jsdelivr.net/gh/{JSD_GH}/epg.xml.gz</a></p>
     <p>精简包（央视+卫视，弱设备推荐）：<a href="epg-mini.xml.gz">epg-mini.xml.gz</a> · <a href="epg-mini.xml">epg-mini.xml</a></p>
     <p>频道对照表：<a href="channels.txt">channels.txt</a> · 生成状态：<a href="status.json">status.json</a></p>
   </div>
