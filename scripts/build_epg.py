@@ -39,7 +39,7 @@ DEFAULT_UA = (
 CCTV_RE = re.compile(
     r"^CCTV-?(\d{1,2})"
     r"(?:综合|财经|综艺|中文国际|体育赛事|体育|电影|军事农业|军事|农业|电视剧|"
-    r"纪录|纪录片|科教|戏曲|社会与法|新闻|少儿|音乐|农业农村|奥林匹克|高清|超高清|HD|SD)?$"
+    r"纪录|纪录片|记录|科教|戏曲|社会与法|新闻|少儿|音乐|农业农村|奥林匹克|高清|超高清|HD|SD)?$"
 )
 
 # 名称尾部这些修饰词，如果去掉后能对上已有频道，就归并过去
@@ -176,6 +176,20 @@ def is_junk(cid: str) -> bool:
     if cid.upper().endswith(("回看", "测试", "备用")):
         return True
     return False
+
+
+def load_playlist(path: str) -> list:
+    """读 DIYP / TVBox 的 TXT 直播源，只取「频道名,地址」里的频道名。"""
+    names = []
+    with open(path, encoding="utf-8-sig") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or "#genre#" in line or "," not in line:
+                continue
+            name = line.split(",", 1)[0].strip()
+            if name and name not in names:
+                names.append(name)
+    return names
 
 
 def canon_of(raw_name: str, aliases: dict, known: set) -> str:
@@ -333,46 +347,66 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
             if m:
                 alias_pairs.append((f"CCTV-{m.group(1)}", cid))
 
-    def make_tree(ids, with_alias: bool):
+    def tv_root():
         tv = ET.Element("tv")
         tv.set("date", now.strftime("%Y%m%d%H%M%S") + " +0800")
         tv.set("generator-info-name", "qdpdwjx/epg (multi-source merge)")
         tv.set("generator-info-url", "https://github.com/qdpdwjx/epg")
         tv.set("source-info-name", "epg.pw / 112114 / 51zmt")
+        return tv
+
+    def add_channel(tv, out_id, cid, name=None):
+        ch = ET.SubElement(tv, "channel", id=out_id)
+        ET.SubElement(ch, "display-name").text = name or display.get(cid, cid)
+        if icons.get(cid):
+            ET.SubElement(ch, "icon", src=icons[cid])
+
+    def add_prog(tv, target, start, stop, p):
+        pr = ET.SubElement(
+            tv,
+            "programme",
+            start=fmt_time(start),
+            stop=fmt_time(stop),
+            channel=target,
+        )
+        ET.SubElement(pr, "title", lang="zh").text = p["title"]
+        if p["sub"] and len(p["sub"]) <= 80:
+            ET.SubElement(pr, "sub-title", lang="zh").text = p["sub"]
+        desc = p["desc"].replace("\n", " ").strip()
+        if desc and desc != p["title"]:
+            ET.SubElement(pr, "desc", lang="zh").text = desc[:200]
+        if p["category"] and len(p["category"]) <= 20:
+            ET.SubElement(pr, "category", lang="zh").text = p["category"]
+
+    def make_tree(ids, with_alias: bool):
+        tv = tv_root()
         extra = {}
         if with_alias:
             for extra_id, main_id in alias_pairs:
                 if main_id in set(ids):
                     extra.setdefault(main_id, []).append(extra_id)
         for cid in ids:
-            ch = ET.SubElement(tv, "channel", id=cid)
-            ET.SubElement(ch, "display-name").text = display.get(cid, cid)
-            if icons.get(cid):
-                ET.SubElement(ch, "icon", src=icons[cid])
+            add_channel(tv, cid, cid)
             for eid in extra.get(cid, []):
-                ech = ET.SubElement(tv, "channel", id=eid)
-                ET.SubElement(ech, "display-name").text = display.get(cid, cid)
-                if icons.get(cid):
-                    ET.SubElement(ech, "icon", src=icons[cid])
+                add_channel(tv, eid, cid)
         for cid in ids:
-            targets = [cid] + extra.get(cid, [])
-            for start, stop, p in merged[cid]:
-                for target in targets:
-                    pr = ET.SubElement(
-                        tv,
-                        "programme",
-                        start=fmt_time(start),
-                        stop=fmt_time(stop),
-                        channel=target,
-                    )
-                    ET.SubElement(pr, "title", lang="zh").text = p["title"]
-                    if p["sub"] and len(p["sub"]) <= 80:
-                        ET.SubElement(pr, "sub-title", lang="zh").text = p["sub"]
-                    desc = p["desc"].replace("\n", " ").strip()
-                    if desc and desc != p["title"]:
-                        ET.SubElement(pr, "desc", lang="zh").text = desc[:200]
-                    if p["category"] and len(p["category"]) <= 20:
-                        ET.SubElement(pr, "category", lang="zh").text = p["category"]
+            for target in [cid] + extra.get(cid, []):
+                for start, stop, p in merged[cid]:
+                    add_prog(tv, target, start, stop, p)
+        return tv
+
+    def make_list_tree(entries):
+        """entries: [(原始频道名, 内部 id)]，id 用清单里的原名字，保证播放器按名字能对上。"""
+        tv = tv_root()
+        for out_id, cid in entries:
+            add_channel(tv, out_id, cid, name=out_id)
+            if cid != out_id:
+                add_channel(tv, cid, cid)
+        for out_id, cid in entries:
+            targets = [out_id] + ([cid] if cid != out_id else [])
+            for target in targets:
+                for start, stop, p in merged[cid]:
+                    add_prog(tv, target, start, stop, p)
         return tv
 
     def dump(tree, path, compress: bool):
@@ -416,6 +450,50 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
         for cid in order:
             fh.write(f"{cid}\t{display.get(cid, cid)}\t{len(merged[cid])}\n")
 
+    # ---- 定制清单：只输出某份直播源里出现过的频道，id 用清单原名字
+    list_infos = []
+    for spec in cfg.get("channel_lists", []):
+        rel = spec.get("file")
+        if not rel:
+            continue
+        path = rel if os.path.isabs(rel) else os.path.join(REPO, rel)
+        if not os.path.exists(path):
+            log(f"[清单] 跳过 {rel}：文件不存在")
+            continue
+        names = load_playlist(path)
+        entries, missing = [], []
+        for nm in names:
+            cid = canon_of(nm, aliases, known)
+            if cid and merged.get(cid):
+                entries.append((nm, cid))
+            else:
+                missing.append(nm)
+        if not entries:
+            log(f"[清单] {rel} 一条也没匹配上")
+            continue
+        prefix = spec.get("output") or "epg-custom"
+        tree = make_list_tree(entries)
+        l_raw, _ = dump(tree, os.path.join(out_dir, prefix + ".xml"), False)
+        _lr, l_gz = dump(tree, os.path.join(out_dir, prefix + ".xml.gz"), True)
+        with open(os.path.join(out_dir, prefix + "-channels.txt"), "w", encoding="utf-8") as fh:
+            fh.write("# 清单频道名\t匹配到的内部 id\t节目数\n")
+            for out_id, cid in entries:
+                fh.write(f"{out_id}\t{cid}\t{len(merged[cid])}\n")
+        list_infos.append(
+            {
+                "name": spec.get("name") or prefix,
+                "file": rel,
+                "output": prefix + ".xml.gz",
+                "total": len(names),
+                "matched": len(entries),
+                "missing": len(missing),
+                "missing_names": missing,
+                "gz_mb": round(l_gz / 1048576, 2),
+            }
+        )
+        outputs.append({"file": prefix + ".xml.gz", "channels": len(entries), "raw_mb": round(l_raw / 1048576, 2), "gz_mb": round(l_gz / 1048576, 2)})
+        log(f"[清单] {prefix}.xml.gz  清单 {len(names)} 个 / 命中 {len(entries)} / 缺 {len(missing)}  {round(l_raw/1048576,2)}MB -> {round(l_gz/1048576,2)}MB")
+
     total_progs = sum(len(v) for v in merged.values())
     status_doc = {
         "generated_at": now.strftime("%Y-%m-%d %H:%M:%S"),
@@ -425,6 +503,7 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
         "programmes": total_progs,
         "outputs": outputs,
         "sources": status,
+        "channel_lists": list_infos,
     }
     with open(os.path.join(out_dir, "status.json"), "w", encoding="utf-8") as fh:
         json.dump(status_doc, fh, ensure_ascii=False, indent=2)
@@ -442,6 +521,21 @@ def write_index(out_dir: str, st: dict, order, display) -> None:
         f"<td>{s.get('seconds','-')} s</td><td class='err'>{s.get('error','')}</td></tr>"
         for s in st["sources"]
     )
+    cards = []
+    for info in st.get("channel_lists", []):
+        prefix = info["output"].replace(".xml.gz", "")
+        miss = "、".join(info.get("missing_names", [])[:12])
+        more = "（只列前 12 个）" if info.get("missing", 0) > 12 else ""
+        cards.append(
+            f'  <div class="card">\n'
+            f'    <h2>按清单出包 · {info["name"]}</h2>\n'
+            f'    <p>订阅：<a href="{info["output"]}">{info["output"]}</a>'
+            f' · 对照表：<a href="{prefix}-channels.txt">{prefix}-channels.txt</a></p>\n'
+            f'    <p>清单 {info["total"]} 个频道，命中 {info["matched"]} 个；'
+            f'无节目数据 {info["missing"]} 个{("：" + miss + more) if miss else ""}</p>\n'
+            f'  </div>'
+        )
+    list_card = "\n".join(cards)
     html = f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -485,6 +579,7 @@ def write_index(out_dir: str, st: dict, order, display) -> None:
     <p>精简包（央视+卫视，弱设备推荐）：<a href="epg-mini.xml.gz">epg-mini.xml.gz</a> · <a href="epg-mini.xml">epg-mini.xml</a></p>
     <p>频道对照表：<a href="channels.txt">channels.txt</a> · 生成状态：<a href="status.json">status.json</a></p>
   </div>
+{list_card}
 
   <div class="card">
     <h2>数据源</h2>

@@ -5,13 +5,28 @@
   "retries": 1,
   "min_programmes": 8,
   "cctv_dash_alias": true,
+  "channel_lists": [
+    {
+      "name": "wjx",
+      "file": "playlist/wjx.txt",
+      "output": "epg-wjx",
+      "_note": "山东移动 IPTV 直播源清单，只给这份源里的频道出 EPG，频道 id 用清单里的原名"
+    }
+  ],
   "sources": [
+    {
+      "name": "112114-origin",
+      "url": "https://epg.112114.xyz/pp.xml",
+      "priority": 1,
+      "enabled": true,
+      "_note": "112114 原站，地市台数据最新；GitHub Actions 在海外，偶尔连不上，失败会自动走下面的镜像"
+    },
     {
       "name": "112114",
       "url": "https://gitee.com/taksssss/tv/raw/main/epg/112114.xml.gz",
-      "priority": 1,
+      "priority": 4,
       "enabled": true,
-      "_note": "112114 的 Gitee 镜像，国内直连稳定；原始站 epg.112114.xyz 偶尔抽风"
+      "_note": "112114 的 Gitee 镜像，国内直连稳定，但节目表可能比当天晚一天"
     },
     {
       "name": "epg.pw",
@@ -26,13 +41,6 @@
       "priority": 3,
       "enabled": true,
       "_note": "老张的 EPG，CCTV/卫视时间准确，用来补 112114 缺的时段"
-    },
-    {
-      "name": "112114-origin",
-      "url": "https://epg.112114.xyz/pp.xml",
-      "priority": 4,
-      "enabled": false,
-      "_note": "需要更实时可打开；GitHub Actions 在海外，访问国内站可能超时"
     },
     {
       "name": "erw",

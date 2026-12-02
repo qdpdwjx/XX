@@ -13,6 +13,8 @@
 | 完整包（约 500 个频道） | `https://qdpdwjx.github.io/epg/epg.xml.gz` |
 | 未压缩版（体积大，给不认 gz 的播放器） | `https://qdpdwjx.github.io/epg/epg.xml` |
 | 精简包（央视 + 卫视 + 港澳台，弱设备用） | `https://qdpdwjx.github.io/epg/epg-mini.xml.gz` |
+| 按清单出包（只含 `playlist/wjx.txt` 里的频道） | `https://qdpdwjx.github.io/epg/epg-wjx.xml.gz` |
+| 清单频道对照表 | `https://qdpdwjx.github.io/epg/epg-wjx-channels.txt` |
 | 频道对照表 | `https://qdpdwjx.github.io/epg/channels.txt` |
 | 生成状态 / 各源成败 | `https://qdpdwjx.github.io/epg/status.json` |
 
@@ -51,6 +53,22 @@ DIYP 的 EPG 接口直接填上面任意一个 `.xml.gz` 地址。
 
 对不上的频道，查 `channels.txt` 后把自己的 m3u 里 `tvg-id` 改成表里的 id，或者在 `aliases.json` 里加一条映射。
 
+## 按清单出包（只给某一套直播源配 EPG）
+
+`playlist/wjx.txt` 是山东移动 IPTV 的 TXT 直播源清单。脚本会把这些频道名当输出 id，从合并结果里取出对应节目，生成 `epg-wjx.xml.gz`，播放器按频道名就能直接对上，不用改 m3u。
+
+在 `sources.json` 的 `channel_lists` 里加一条即可支持多套源：
+
+```json
+"channel_lists": [
+  { "name": "wjx", "file": "playlist/wjx.txt", "output": "epg-wjx" }
+]
+```
+
+清单里对不上的频道不会硬塞数据，`status.json` 的 `channel_lists[].missing_names` 会列出来；`epg-wjx-channels.txt` 则给出「清单原名 → 内部 id → 节目数」，方便判断是缺数据还是名字没映射（映射加在 `aliases.json`）。
+
+已知现有源覆盖不到的方向：山东省级频道（山东新闻/农科/少儿/体育/文旅）、济南与各地市台、青岛黄岛/即墨/胶州等区县台、部分付费频道（精彩影视/东方财经/中国交通/重温经典/1905 等）。
+
 ## 数据源
 
 `sources.json` 里按 `priority` 排序，数字小的优先：同一个频道同一时段，优先源的节目会保留，后面的源只补空档。
@@ -59,7 +77,8 @@ DIYP 的 EPG 接口直接填上面任意一个 `.xml.gz` 地址。
 
 | 源 | 说明 |
 | --- | --- |
-| 112114（Gitee 镜像） | 中文节目名干净，卫视覆盖好 |
+| 112114 原站 | 地市台数据最新，海外访问偶尔超时，失败自动跳过 |
+| 112114（Gitee 镜像） | 国内直连稳，节目表可能晚一天 |
 | epg.pw 中国区 | 频道最多（700+），原始时区 `+0000`，脚本统一转 `+0800` |
 | 51zmt（Gitee 镜像） | 央视/卫视时间准，补 112114 缺的时段 |
 
