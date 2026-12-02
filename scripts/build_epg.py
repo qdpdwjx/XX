@@ -375,6 +375,18 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
             if m:
                 alias_pairs.append((f"CCTV-{m.group(1)}", cid))
 
+    id_alias = {}
+    for main_id, extras in (cfg.get("id_aliases") or {}).items():
+        if not isinstance(extras, list):
+            continue
+        key = canon_of(main_id, aliases, known)
+        if not key:
+            continue
+        for extra in extras:
+            ex = clean_name(extra).upper()
+            if ex and ex != key:
+                id_alias.setdefault(key, []).append(ex)
+
     def tv_root():
         tv = ET.Element("tv")
         tv.set("date", now.strftime("%Y%m%d%H%M%S") + " +0800")
@@ -385,9 +397,14 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
 
     def add_channel(tv, out_id, cid, name=None):
         ch = ET.SubElement(tv, "channel", id=out_id)
-        ET.SubElement(ch, "display-name").text = name or display.get(cid, cid)
+        first = name or display.get(cid, cid)
+        ET.SubElement(ch, "display-name").text = first
+        # 官方全称和常用简称都写进去，DIYP 这类按 display-name 匹配的播放器才认得
+        if out_id and out_id != first:
+            ET.SubElement(ch, "display-name").text = out_id
         if icons.get(cid):
             ET.SubElement(ch, "icon", src=icons[cid])
+
 
     def add_prog(tv, target, start, stop, p):
         pr = ET.SubElement(
@@ -415,10 +432,10 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
                     extra.setdefault(main_id, []).append(extra_id)
         for cid in ids:
             add_channel(tv, cid, cid)
-            for eid in extra.get(cid, []):
+            for eid in extra.get(cid, []) + id_alias.get(cid, []):
                 add_channel(tv, eid, cid)
         for cid in ids:
-            for target in [cid] + extra.get(cid, []):
+            for target in [cid] + extra.get(cid, []) + id_alias.get(cid, []):
                 for start, stop, p in merged[cid]:
                     add_prog(tv, target, start, stop, p)
         return tv
@@ -427,12 +444,18 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
         """entries: [(原始频道名, 内部 id)]，id 用清单里的原名字，保证播放器按名字能对上。"""
         tv = tv_root()
         for out_id, cid in entries:
-            add_channel(tv, out_id, cid, name=out_id)
-            if cid != out_id:
-                add_channel(tv, cid, cid)
+            seen = []
+            for t in [out_id, cid] + id_alias.get(cid, []):
+                if t in seen:
+                    continue
+                seen.append(t)
+                add_channel(tv, t, cid, name=out_id if t == out_id else None)
         for out_id, cid in entries:
-            targets = [out_id] + ([cid] if cid != out_id else [])
-            for target in targets:
+            seen = []
+            for target in [out_id, cid] + id_alias.get(cid, []):
+                if target in seen:
+                    continue
+                seen.append(target)
                 for start, stop, p in merged[cid]:
                     add_prog(tv, target, start, stop, p)
         return tv

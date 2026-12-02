@@ -5,6 +5,13 @@
   "retries": 1,
   "min_programmes": 8,
   "cctv_dash_alias": true,
+  "id_aliases": {
+    "凤凰中文": ["凤凰中文台", "凤凰卫视中文台"],
+    "凤凰资讯": ["凤凰资讯台", "凤凰卫视资讯台"],
+    "凤凰香港": ["凤凰卫视香港台", "凤凰香港台"],
+    "民视新闻": ["民视新闻台"],
+    "_note": "额外输出这些 id（同时作为 display-name），解决 m3u 里写全称/简称、播放器按 id 或 display-name 匹配都对不上的问题"
+  },
   "channel_lists": [
     {
       "name": "wjx",
