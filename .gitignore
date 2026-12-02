@@ -1,0 +1,6 @@
+# 生成产物，由 Actions 构建后作为 Pages 构件发布，无需入库
+public/
+
+# 本地开发
+__pycache__/
+*.pyc
