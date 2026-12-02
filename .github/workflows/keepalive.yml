@@ -1,0 +1,26 @@
+name: Keepalive
+
+# GitHub 会在仓库 60 天无提交后自动停用 scheduled workflow，
+# 这个任务每月往 .keepalive 写一行时间戳，保证 EPG 定时任务一直有效。
+
+on:
+  schedule:
+    - cron: "0 2 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Commit timestamp
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '%s\n' "$(date -u +%FT%TZ)" > .keepalive
+          git add .keepalive
+          git commit -m "keepalive: $(date -u +%F)" || echo "nothing to commit"
+          git push

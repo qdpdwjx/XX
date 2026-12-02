@@ -1,0 +1,529 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+多源 XMLTV 合并器：把多个公开 EPG 源抓下来，统一频道 id、统一时区 +0800、
+按时间窗口裁剪、去重去重叠，输出 TVBox / DIYP / TiviMate 可直接使用的 EPG。
+
+只依赖 Python 标准库，不需要 pip install。
+
+用法:
+    python scripts/build_epg.py                       # 读 sources.json，输出到 public/
+    python scripts/build_epg.py --out public --config sources.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import os
+import re
+import sys
+import time
+import unicodedata
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+
+CST = timezone(timedelta(hours=8))
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+
+DEFAULT_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+)
+
+# CCTV1 综合 / CCTV-1 / CCTV1高清 之类统一成 CCTV1
+CCTV_RE = re.compile(
+    r"^CCTV-?(\d{1,2})"
+    r"(?:综合|财经|综艺|中文国际|体育赛事|体育|电影|军事农业|军事|农业|电视剧|"
+    r"纪录|纪录片|科教|戏曲|社会与法|新闻|少儿|音乐|农业农村|奥林匹克|高清|超高清|HD|SD)?$"
+)
+
+# 名称尾部这些修饰词，如果去掉后能对上已有频道，就归并过去
+SIZE_SUFFIXES = ("高清", "超清", "蓝光", "标清", "HD", "SD", "高清版", "超高清版")
+
+# 精简包（央视+卫视）额外收录的港澳台/热门频道
+MINI_EXTRA = {
+    "凤凰中文", "凤凰资讯", "凤凰香港", "翡翠台", "明珠台", "本港台", "国际台",
+    "TVBS", "TVBS新闻", "东森新闻", "中天新闻", "无线新闻", "ViuTV", "ViuTVSIX",
+}
+
+
+def log(msg: str) -> None:
+    print(msg, flush=True)
+
+
+# ---------------------------------------------------------------- 抓取 / 解析
+
+
+def fetch(url: str, timeout: float, ua: str, retries: int) -> bytes:
+    last_err = None
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": ua, "Accept": "*/*", "Accept-Encoding": "gzip"},
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = resp.read()
+            if data[:2] == b"\x1f\x8b":
+                data = gzip.decompress(data)
+            elif url.endswith(".gz"):
+                try:
+                    data = gzip.decompress(data)
+                except OSError:
+                    pass
+            if b"<tv" not in data[:4000] and b"<channel" not in data[:4000]:
+                raise ValueError("返回内容不是 XMLTV（可能是错误页或空文件）")
+            return data
+        except Exception as exc:  # noqa: BLE001
+            last_err = exc
+            if attempt < retries:
+                time.sleep(2 + attempt * 2)
+    raise last_err  # type: ignore[misc]
+
+
+def parse_time(raw: str) -> datetime | None:
+    """支持 '20261202080000 +0800'、'20261202080000'、'2026-12-02 08:00:00 +0800'。"""
+    if not raw:
+        return None
+    s = raw.strip()
+    m = re.match(r"^(\d{14})\s*([+-]\d{4})?", s)
+    if m:
+        base, off = m.group(1), m.group(2)
+        fmt = "%Y%m%d%H%M%S"
+    else:
+        m = re.match(r"^(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)\s*([+-]\d{4})?", s)
+        if not m:
+            return None
+        base, off = m.group(1).replace("T", " "), m.group(2)
+        fmt = "%Y-%m-%d %H:%M:%S" if len(base) > 16 else "%Y-%m-%d %H:%M"
+    try:
+        dt = datetime.strptime(base, fmt)
+    except ValueError:
+        return None
+    tz = CST
+    if off:
+        sign = 1 if off[0] == "+" else -1
+        tz = timezone(sign * timedelta(hours=int(off[1:3]), minutes=int(off[3:5])))
+    return dt.replace(tzinfo=tz)
+
+
+def fmt_time(dt: datetime) -> str:
+    return dt.astimezone(CST).strftime("%Y%m%d%H%M%S") + " +0800"
+
+
+def parse_xmltv(data: bytes):
+    root = ET.fromstring(data)
+    channels = []
+    for ch in root.findall("channel"):
+        cid = ch.get("id")
+        if not cid:
+            continue
+        names = [(d.text or "").strip() for d in ch.findall("display-name") if (d.text or "").strip()]
+        icon = ch.get("icon") or ""
+        if not icon:
+            icon_el = ch.find("icon")
+            if icon_el is not None:
+                icon = icon_el.get("src") or ""
+        channels.append({"id": cid, "names": names, "icon": icon})
+
+    progs = []
+    for p in root.findall("programme"):
+        cid = p.get("channel")
+        start = parse_time(p.get("start") or "")
+        if not cid or start is None:
+            continue
+        stop = parse_time(p.get("stop") or "")
+        title = (p.findtext("title") or "").strip()
+        if not title:
+            continue
+        progs.append(
+            {
+                "channel": cid,
+                "start": start,
+                "stop": stop,
+                "title": title,
+                "sub": (p.findtext("sub-title") or "").strip(),
+                "desc": (p.findtext("desc") or "").strip(),
+                "category": (p.findtext("category") or "").strip(),
+            }
+        )
+    return channels, progs
+
+
+# ---------------------------------------------------------------- 频道归一
+
+
+def clean_name(name: str) -> str:
+    s = unicodedata.normalize("NFKC", name or "").strip()
+    s = re.sub(r"[\s\u3000]+", "", s)
+    # 连字符、下划线在频道名里只是排版噪声，CCTV-1 / CCTV5+-体育 都该并掉
+    s = re.sub(r"[-－—–_]+", "", s)
+    s = s.replace("频道", "")
+    return s
+
+
+def is_junk(cid: str) -> bool:
+    """过滤掉源里混进来的录制/临时频道，例如 CCTV9-TVMAO-2026。"""
+    if not cid or len(cid) > 24:
+        return True
+    if re.search(r"(19|20)\d{2}", cid):
+        return True
+    if cid.upper().endswith(("回看", "测试", "备用")):
+        return True
+    return False
+
+
+def canon_of(raw_name: str, aliases: dict, known: set) -> str:
+    """把频道名收敛成唯一的 id。全部大写、去掉空格和连字符。"""
+    s = clean_name(raw_name).upper()
+    if not s:
+        return ""
+    if s in aliases:
+        return aliases[s]
+
+    for suf in SIZE_SUFFIXES:
+        if s.endswith(suf) and s[: -len(suf)] in known:
+            return s[: -len(suf)]
+
+    if s.startswith("CCTV") or s.startswith("CGTN"):
+        m = CCTV_RE.match(s)
+        if m:
+            return "CCTV" + str(int(m.group(1)))
+    return s
+
+
+# ---------------------------------------------------------------- 主流程
+
+
+def build(cfg: dict, out_dir: str, aliases: dict) -> int:
+    sources = [s for s in cfg.get("sources", []) if s.get("enabled", True)]
+    sources.sort(key=lambda s: s.get("priority", 100))
+    if not sources:
+        log("没有启用的 EPG 源，检查 sources.json")
+        return 1
+
+    timeout = float(cfg.get("timeout", 40))
+    retries = int(cfg.get("retries", 1))
+    ua = cfg.get("user_agent", DEFAULT_UA)
+
+    parsed = []
+    status = []
+    for src in sources:
+        name, url = src.get("name") or src["url"], src["url"]
+        t0 = time.time()
+        log(f"[抓取] {name}  {url}")
+        try:
+            data = fetch(url, timeout, ua, retries)
+            channels, progs = parse_xmltv(data)
+            parsed.append((src, channels, progs))
+            status.append(
+                {
+                    "name": name,
+                    "url": url,
+                    "ok": True,
+                    "channels": len(channels),
+                    "programmes": len(progs),
+                    "kb": round(len(data) / 1024, 1),
+                    "seconds": round(time.time() - t0, 1),
+                }
+            )
+            log(f"        ok 频道 {len(channels)} / 节目 {len(progs)}  {round(time.time() - t0, 1)}s")
+        except Exception as exc:  # noqa: BLE001
+            status.append(
+                {
+                    "name": name,
+                    "url": url,
+                    "ok": False,
+                    "error": f"{type(exc).__name__}: {exc}"[:160],
+                    "seconds": round(time.time() - t0, 1),
+                }
+            )
+            log(f"        失败 {type(exc).__name__}: {exc}")
+
+    if not parsed:
+        log("所有源都抓取失败，保留上一次生成结果")
+        return 2
+
+    # 全局频道名集合，用于去掉「高清 / HD」这类后缀
+    known = set()
+    for _src, channels, _progs in parsed:
+        for ch in channels:
+            for nm in ch["names"] or [ch["id"]]:
+                c = clean_name(nm).upper()
+                if c:
+                    known.add(c)
+
+    # 时间窗口
+    now = datetime.now(CST).replace(microsecond=0, second=0)
+    window_start = now - timedelta(hours=float(cfg.get("hours_back", 12)))
+    window_end = now + timedelta(days=float(cfg.get("days_ahead", 3)))
+
+    display = {}   # id -> 展示名
+    icons = {}     # id -> 台标
+    raw_map = {}   # (源序号, 原始 id) -> 统一 id
+    candidates = {}  # 统一 id -> [prog]
+
+    for idx, (src, channels, progs) in enumerate(parsed):
+        for ch in channels:
+            nm = ch["names"][0] if ch["names"] else ch["id"]
+            cid = canon_of(nm, aliases, known)
+            if not cid or is_junk(cid):
+                continue
+            raw_map[(idx, ch["id"])] = cid
+            if cid not in display:
+                display[cid] = nm or cid
+                if ch["icon"]:
+                    icons[cid] = ch["icon"]
+
+        for p in progs:
+            cid = raw_map.get((idx, p["channel"]))
+            if not cid:
+                continue
+            if p["start"] < window_start or p["start"] > window_end:
+                continue
+            stop = p["stop"]
+            if stop is None or stop <= p["start"]:
+                stop = p["start"] + timedelta(minutes=30)
+            if stop > window_end + timedelta(hours=6):
+                stop = window_end + timedelta(hours=6)
+            candidates.setdefault(cid, []).append((p["start"], stop, idx, p))
+
+    # 同一频道按时间排序、按源优先级去重叠
+    merged = {}
+    for cid, items in candidates.items():
+        items.sort(key=lambda x: (x[0], x[2]))
+        accepted = []
+        last_stop = None
+        for start, stop, _idx, p in items:
+            if last_stop is not None and start < last_stop:
+                continue
+            accepted.append((start, stop, p))
+            last_stop = stop
+        merged[cid] = accepted
+
+    # 节目太少的频道多半是源里只有一两条残缺数据，留着反而让人以为 EPG 坏了
+    min_prog = int(cfg.get("min_programmes", 8))
+    keep_ids = [cid for cid, items in merged.items() if len(items) >= min_prog]
+    if not keep_ids:
+        log("合并后没有任何节目，可能是时间窗口设置有问题")
+        return 2
+
+    def sort_key(cid):
+        if cid.startswith("CCTV"):
+            m = re.match(r"CCTV(\d+)(\+?)", cid)
+            return (0, int(m.group(1)) if m else 99, cid)
+        if cid.startswith("CGTN"):
+            return (1, 0, cid)
+        if "卫视" in cid:
+            return (2, 0, cid)
+        return (3, 0, cid)
+
+    order = sorted(keep_ids, key=sort_key)
+
+    cctv_dash = bool(cfg.get("cctv_dash_alias", True))
+    alias_pairs = []  # (额外 id, 主 id)
+    if cctv_dash:
+        for cid in order:
+            m = re.match(r"^CCTV(\d+)$", cid)
+            if m:
+                alias_pairs.append((f"CCTV-{m.group(1)}", cid))
+
+    def make_tree(ids, with_alias: bool):
+        tv = ET.Element("tv")
+        tv.set("date", now.strftime("%Y%m%d%H%M%S") + " +0800")
+        tv.set("generator-info-name", "qdpdwjx/epg (multi-source merge)")
+        tv.set("generator-info-url", "https://github.com/qdpdwjx/epg")
+        tv.set("source-info-name", "epg.pw / 112114 / 51zmt")
+        extra = {}
+        if with_alias:
+            for extra_id, main_id in alias_pairs:
+                if main_id in set(ids):
+                    extra.setdefault(main_id, []).append(extra_id)
+        for cid in ids:
+            ch = ET.SubElement(tv, "channel", id=cid)
+            ET.SubElement(ch, "display-name").text = display.get(cid, cid)
+            if icons.get(cid):
+                ET.SubElement(ch, "icon", src=icons[cid])
+            for eid in extra.get(cid, []):
+                ech = ET.SubElement(tv, "channel", id=eid)
+                ET.SubElement(ech, "display-name").text = display.get(cid, cid)
+                if icons.get(cid):
+                    ET.SubElement(ech, "icon", src=icons[cid])
+        for cid in ids:
+            targets = [cid] + extra.get(cid, [])
+            for start, stop, p in merged[cid]:
+                for target in targets:
+                    pr = ET.SubElement(
+                        tv,
+                        "programme",
+                        start=fmt_time(start),
+                        stop=fmt_time(stop),
+                        channel=target,
+                    )
+                    ET.SubElement(pr, "title", lang="zh").text = p["title"]
+                    if p["sub"] and len(p["sub"]) <= 80:
+                        ET.SubElement(pr, "sub-title", lang="zh").text = p["sub"]
+                    desc = p["desc"].replace("\n", " ").strip()
+                    if desc and desc != p["title"]:
+                        ET.SubElement(pr, "desc", lang="zh").text = desc[:200]
+                    if p["category"] and len(p["category"]) <= 20:
+                        ET.SubElement(pr, "category", lang="zh").text = p["category"]
+        return tv
+
+    def dump(tree, path, compress: bool):
+        body = ET.tostring(tree, encoding="utf-8", xml_declaration=True)
+        if compress:
+            with gzip.GzipFile(path, "wb", compresslevel=9, mtime=0) as fh:
+                fh.write(body)
+        else:
+            with open(path, "wb") as fh:
+                fh.write(body)
+        return len(body), os.path.getsize(path)
+
+    os.makedirs(out_dir, exist_ok=True)
+    outputs = []
+
+    full_tree = make_tree(order, True)
+    raw_bytes, _ = dump(full_tree, os.path.join(out_dir, "epg.xml"), False)
+    _raw, gz_bytes = dump(full_tree, os.path.join(out_dir, "epg.xml.gz"), True)
+    outputs.append({"file": "epg.xml.gz", "channels": len(order), "raw_mb": round(raw_bytes / 1048576, 2), "gz_mb": round(gz_bytes / 1048576, 2)})
+    log(f"[输出] epg.xml.gz  频道 {len(order)}  {round(raw_bytes/1048576,2)}MB -> {round(gz_bytes/1048576,2)}MB")
+
+    mini_ids = [
+        cid
+        for cid in order
+        if cid.startswith("CCTV")
+        or cid.startswith("CGTN")
+        or "卫视" in cid
+        or cid in MINI_EXTRA
+    ]
+    if not mini_ids:
+        mini_ids = order[:50]
+    mini_tree = make_tree(mini_ids, False)
+    m_raw, _ = dump(mini_tree, os.path.join(out_dir, "epg-mini.xml"), False)
+    _mr, m_gz = dump(mini_tree, os.path.join(out_dir, "epg-mini.xml.gz"), True)
+    outputs.append({"file": "epg-mini.xml.gz", "channels": len(mini_ids), "raw_mb": round(m_raw / 1048576, 2), "gz_mb": round(m_gz / 1048576, 2)})
+    log(f"[输出] epg-mini.xml.gz  频道 {len(mini_ids)}  {round(m_raw/1048576,2)}MB -> {round(m_gz/1048576,2)}MB")
+
+    # 频道对照表，方便把 m3u 的 tvg-id 对齐
+    with open(os.path.join(out_dir, "channels.txt"), "w", encoding="utf-8") as fh:
+        fh.write("# tvg-id\tdisplay-name\tprogrammes\n")
+        for cid in order:
+            fh.write(f"{cid}\t{display.get(cid, cid)}\t{len(merged[cid])}\n")
+
+    total_progs = sum(len(v) for v in merged.values())
+    status_doc = {
+        "generated_at": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "timezone": "+0800",
+        "window": [window_start.strftime("%Y-%m-%d %H:%M"), window_end.strftime("%Y-%m-%d %H:%M")],
+        "channels": len(order),
+        "programmes": total_progs,
+        "outputs": outputs,
+        "sources": status,
+    }
+    with open(os.path.join(out_dir, "status.json"), "w", encoding="utf-8") as fh:
+        json.dump(status_doc, fh, ensure_ascii=False, indent=2)
+
+    write_index(out_dir, status_doc, order, display)
+    log(f"[完成] 频道 {len(order)} / 节目 {total_progs}")
+    return 0
+
+
+def write_index(out_dir: str, st: dict, order, display) -> None:
+    rows = "\n".join(
+        f"      <tr><td>{s['name']}</td><td class='{'ok' if s['ok'] else 'bad'}'>"
+        f"{'成功' if s['ok'] else '失败'}</td><td>{s.get('channels','-')}</td>"
+        f"<td>{s.get('programmes','-')}</td><td>{s.get('kb','-')} KB</td>"
+        f"<td>{s.get('seconds','-')} s</td><td class='err'>{s.get('error','')}</td></tr>"
+        for s in st["sources"]
+    )
+    html = f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPG 订阅地址</title>
+<style>
+  :root {{ color-scheme: dark; }}
+  body {{ margin:0; padding:32px 20px; background:#0f1115; color:#e6e6e6;
+         font:15px/1.7 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }}
+  h1 {{ font-size:22px; margin:0 0 6px; }}
+  .sub {{ color:#8b93a1; margin-bottom:24px; font-size:13px; }}
+  .card {{ background:#171a21; border:1px solid #232833; border-radius:10px;
+          padding:16px 18px; margin-bottom:16px; }}
+  .card h2 {{ font-size:15px; margin:0 0 10px; color:#cdd3de; font-weight:600; }}
+  a {{ color:#6ea8fe; text-decoration:none; word-break:break-all; }}
+  code {{ background:#0f1115; padding:2px 6px; border-radius:4px; color:#c9d1d9; }}
+  table {{ width:100%; border-collapse:collapse; font-size:13px; }}
+  th,td {{ text-align:left; padding:6px 8px; border-bottom:1px solid #232833; }}
+  .ok {{ color:#3fb950; }} .bad {{ color:#f85149; }} .err {{ color:#8b93a1; font-size:12px; }}
+  .grid {{ display:flex; gap:14px; flex-wrap:wrap; }}
+  .kpi {{ flex:1; min-width:120px; }}
+  .kpi b {{ display:block; font-size:24px; color:#e6e6e6; }}
+  .kpi span {{ color:#8b93a1; font-size:12px; }}
+</style>
+</head>
+<body>
+  <h1>EPG 节目单</h1>
+  <div class="sub">生成于 {st['generated_at']}（UTC+8）· 时间窗口 {st['window'][0]} → {st['window'][1]}</div>
+
+  <div class="card grid">
+    <div class="kpi"><b>{st['channels']}</b><span>频道</span></div>
+    <div class="kpi"><b>{st['programmes']}</b><span>节目条目</span></div>
+    <div class="kpi"><b>{st['outputs'][0]['gz_mb']} MB</b><span>完整包 (gz)</span></div>
+    <div class="kpi"><b>{st['outputs'][1]['gz_mb']} MB</b><span>精简包 (gz)</span></div>
+  </div>
+
+  <div class="card">
+    <h2>订阅地址</h2>
+    <p>完整包：<a href="epg.xml.gz">epg.xml.gz</a> · <a href="epg.xml">epg.xml</a>（未压缩，体积大）</p>
+    <p>精简包（央视+卫视，弱设备推荐）：<a href="epg-mini.xml.gz">epg-mini.xml.gz</a> · <a href="epg-mini.xml">epg-mini.xml</a></p>
+    <p>频道对照表：<a href="channels.txt">channels.txt</a> · 生成状态：<a href="status.json">status.json</a></p>
+  </div>
+
+  <div class="card">
+    <h2>数据源</h2>
+    <table>
+      <tr><th>源</th><th>状态</th><th>频道</th><th>节目</th><th>大小</th><th>耗时</th><th>错误</th></tr>
+{rows}
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>在 TVBox / DIYP 里怎么填</h2>
+    <p>TVBox 配置：<code>"epg": "https://你的域名/epg.xml.gz"</code></p>
+    <p>DIYP：EPG 接口填 <code>https://你的域名/epg.xml.gz</code></p>
+    <p>m3u 头部：<code>#EXTM3U x-tvg-url="https://你的域名/epg.xml.gz"</code></p>
+  </div>
+</body>
+</html>
+"""
+    with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as fh:
+        fh.write(html)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default=os.path.join(REPO, "sources.json"))
+    ap.add_argument("--aliases", default=os.path.join(REPO, "aliases.json"))
+    ap.add_argument("--out", default=os.path.join(REPO, "public"))
+    args = ap.parse_args()
+
+    with open(args.config, encoding="utf-8") as fh:
+        cfg = json.load(fh)
+    aliases = {}
+    if os.path.exists(args.aliases):
+        with open(args.aliases, encoding="utf-8") as fh:
+            for k, v in json.load(fh).items():
+                if isinstance(v, str) and k.strip():
+                    aliases[clean_name(k).upper()] = v.upper()
+    return build(cfg, args.out, aliases)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

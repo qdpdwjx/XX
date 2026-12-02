@@ -1,0 +1,52 @@
+{
+  "days_ahead": 3,
+  "hours_back": 12,
+  "timeout": 40,
+  "retries": 1,
+  "min_programmes": 8,
+  "cctv_dash_alias": true,
+  "sources": [
+    {
+      "name": "112114",
+      "url": "https://gitee.com/taksssss/tv/raw/main/epg/112114.xml.gz",
+      "priority": 1,
+      "enabled": true,
+      "_note": "112114 的 Gitee 镜像，国内直连稳定；原始站 epg.112114.xyz 偶尔抽风"
+    },
+    {
+      "name": "epg.pw",
+      "url": "https://epg.pw/xmltv/epg_CN.xml.gz",
+      "priority": 2,
+      "enabled": true,
+      "_note": "覆盖最全（700+ 频道，含付费/咪咕），原始时区 +0000，脚本会转成 +0800"
+    },
+    {
+      "name": "51zmt",
+      "url": "https://gitee.com/taksssss/tv/raw/main/epg/51zmt.xml.gz",
+      "priority": 3,
+      "enabled": true,
+      "_note": "老张的 EPG，CCTV/卫视时间准确，用来补 112114 缺的时段"
+    },
+    {
+      "name": "112114-origin",
+      "url": "https://epg.112114.xyz/pp.xml",
+      "priority": 4,
+      "enabled": false,
+      "_note": "需要更实时可打开；GitHub Actions 在海外，访问国内站可能超时"
+    },
+    {
+      "name": "erw",
+      "url": "https://e.erw.cc/e.xml",
+      "priority": 5,
+      "enabled": false,
+      "_note": "ERW，支持回看信息；当前返回 567，暂不启用"
+    },
+    {
+      "name": "epg.pw-global",
+      "url": "https://epg.pw/xmltv/epg.xml.gz",
+      "priority": 6,
+      "enabled": false,
+      "_note": "全球完整版，体积大，需要境外频道时再开"
+    }
+  ]
+}
