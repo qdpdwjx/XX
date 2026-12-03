@@ -96,6 +96,54 @@ def fetch(url: str, timeout: float, ua: str, retries: int) -> bytes:
     raise last_err  # type: ignore[misc]
 
 
+def fetch_iqilu(src: dict, timeout: float, ua: str, retries: int):
+    """闪电新闻 APP 的频道节目接口（sdxw.iqilu.com/v1/app/play/program/<code>）。
+
+    返回当天 00:00-23:59 的一整份节目单，只有今天、没有历史和未来，
+    适合给山东本地频道兜住当天数据。
+    """
+    name = src.get("channel") or src.get("name") or "山东齐鲁"
+    url = src["url"]
+    last_err = None
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read()
+            doc = json.loads(raw.decode("utf-8", "ignore"))
+            infos = (doc.get("data") or {}).get("infos") or []
+            progs = []
+            for it in infos:
+                title = (it.get("name") or "").strip()
+                bt = it.get("begintime")
+                if not title or not bt:
+                    continue
+                start = datetime.fromtimestamp(int(bt), CST)
+                et = it.get("endtime")
+                stop = datetime.fromtimestamp(int(et), CST) if et else start + timedelta(minutes=30)
+                if stop <= start:
+                    continue
+                progs.append(
+                    {
+                        "channel": "main",
+                        "start": start,
+                        "stop": stop,
+                        "title": title,
+                        "sub": "",
+                        "desc": "",
+                        "category": "",
+                    }
+                )
+            if not progs:
+                raise ValueError("接口没有返回节目（可能当天还没排播）")
+            return [{"id": "main", "names": [name], "icon": ""}], progs, round(len(raw) / 1024, 1)
+        except Exception as exc:  # noqa: BLE001
+            last_err = exc
+            if attempt < retries:
+                time.sleep(2 + attempt * 2)
+    raise last_err  # type: ignore[misc]
+
+
 def parse_time(raw: str) -> datetime | None:
     """支持 '20261202080000 +0800'、'20261202080000'、'2026-12-02 08:00:00 +0800'。"""
     if not raw:
@@ -242,9 +290,14 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
         t0 = time.time()
         log(f"[抓取] {name}  {url}")
         try:
-            data = fetch(url, timeout, ua, retries)
-            channels, progs = parse_xmltv(data)
-            parsed.append((src, channels, progs))
+            if src.get("type") == "iqilu":
+                channels, progs, kb = fetch_iqilu(src, timeout, ua, retries)
+                parsed.append((src, channels, progs))
+            else:
+                data = fetch(url, timeout, ua, retries)
+                kb = round(len(data) / 1024, 1)
+                channels, progs = parse_xmltv(data)
+                parsed.append((src, channels, progs))
             status.append(
                 {
                     "name": name,
@@ -252,7 +305,7 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
                     "ok": True,
                     "channels": len(channels),
                     "programmes": len(progs),
-                    "kb": round(len(data) / 1024, 1),
+                    "kb": kb,
                     "seconds": round(time.time() - t0, 1),
                 }
             )

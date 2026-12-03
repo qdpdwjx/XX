@@ -22,6 +22,15 @@
   ],
   "sources": [
     {
+      "name": "iqilu-qilu",
+      "type": "iqilu",
+      "channel": "山东齐鲁",
+      "url": "https://sdxw.iqilu.com/v1/app/play/program/qilu",
+      "priority": 0,
+      "enabled": true,
+      "_note": "山东广电闪电新闻 APP 官方接口，齐鲁频道当天节目单（只覆盖当天，接口只认 qilu 这一个频道码），今天的档期以官方为准"
+    },
+    {
       "name": "SD-EPG",
       "url": "https://raw.githubusercontent.com/sggc/SD-EPG/main/EPG/sdm.xml.gz",
       "priority": 0,
