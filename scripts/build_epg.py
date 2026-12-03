@@ -632,7 +632,7 @@ def copy_playlists(out_dir: str) -> None:
 
 
 def write_index(out_dir: str, st: dict, order, display) -> None:
-    JSD_GH = "qdpdwjx/epg@dist"
+    JSD_GH = "qdpdwjx/EPG@dist"
     rows = "\n".join(
         f"      <tr><td>{s['name']}</td><td class='{'ok' if s['ok'] else 'bad'}'>"
         f"{'成功' if s['ok'] else '失败'}</td><td>{s.get('channels','-')}</td>"

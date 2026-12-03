@@ -10,16 +10,16 @@
 
 | 用途 | 地址 |
 | --- | --- |
-| 完整包（约 500 个频道） | `https://qdpdwjx.github.io/epg/epg.xml.gz` |
-| 未压缩版（体积大，给不认 gz 的播放器） | `https://qdpdwjx.github.io/epg/epg.xml` |
-| 精简包（央视 + 卫视 + 港澳台，弱设备用） | `https://qdpdwjx.github.io/epg/epg-mini.xml.gz` |
-| 按清单出包（只含 `playlist/wjx.txt` 里的频道） | `https://qdpdwjx.github.io/epg/epg-wjx.xml.gz` |
-| 清单频道对照表 | `https://qdpdwjx.github.io/epg/epg-wjx-channels.txt` |
-| 频道对照表 | `https://qdpdwjx.github.io/epg/channels.txt` |
-| 直播清单 m3u（wjx，头部带三源 EPG） | `https://qdpdwjx.github.io/epg/wjx.m3u` |
-| 按清单出包（mao 那套山东移动源） | `https://qdpdwjx.github.io/epg/epg-mao.xml.gz` |
-| 直播清单 m3u（mao，头部带三源 EPG） | `https://qdpdwjx.github.io/epg/mao.m3u` |
-| 生成状态 / 各源成败 | `https://qdpdwjx.github.io/epg/status.json` |
+| 完整包（约 500 个频道） | `https://qdpdwjx.github.io/EPG/epg.xml.gz` |
+| 未压缩版（体积大，给不认 gz 的播放器） | `https://qdpdwjx.github.io/EPG/epg.xml` |
+| 精简包（央视 + 卫视 + 港澳台，弱设备用） | `https://qdpdwjx.github.io/EPG/epg-mini.xml.gz` |
+| 按清单出包（只含 `playlist/wjx.txt` 里的频道） | `https://qdpdwjx.github.io/EPG/epg-wjx.xml.gz` |
+| 清单频道对照表 | `https://qdpdwjx.github.io/EPG/epg-wjx-channels.txt` |
+| 频道对照表 | `https://qdpdwjx.github.io/EPG/channels.txt` |
+| 直播清单 m3u（wjx，头部带三源 EPG） | `https://qdpdwjx.github.io/EPG/wjx.m3u` |
+| 按清单出包（mao 那套山东移动源） | `https://qdpdwjx.github.io/EPG/epg-mao.xml.gz` |
+| 直播清单 m3u（mao，头部带三源 EPG） | `https://qdpdwjx.github.io/EPG/mao.m3u` |
+| 生成状态 / 各源成败 | `https://qdpdwjx.github.io/EPG/status.json` |
 
 ## 国内加速（jsDelivr）
 
@@ -29,27 +29,27 @@
 
 | 用途 | 加速地址（推荐 fastly） |
 | --- | --- |
-| 完整包 | `https://fastly.jsdelivr.net/gh/qdpdwjx/epg@dist/epg.xml.gz` |
-| 未压缩版 | `https://fastly.jsdelivr.net/gh/qdpdwjx/epg@dist/epg.xml` |
-| 精简包 | `https://fastly.jsdelivr.net/gh/qdpdwjx/epg@dist/epg-mini.xml.gz` |
-| 清单专用包 | `https://fastly.jsdelivr.net/gh/qdpdwjx/epg@dist/epg-wjx.xml.gz` |
-| 生成状态 | `https://fastly.jsdelivr.net/gh/qdpdwjx/epg@dist/status.json` |
+| 完整包 | `https://fastly.jsdelivr.net/gh/qdpdwjx/EPG@dist/epg.xml.gz` |
+| 未压缩版 | `https://fastly.jsdelivr.net/gh/qdpdwjx/EPG@dist/epg.xml` |
+| 精简包 | `https://fastly.jsdelivr.net/gh/qdpdwjx/EPG@dist/epg-mini.xml.gz` |
+| 清单专用包 | `https://fastly.jsdelivr.net/gh/qdpdwjx/EPG@dist/epg-wjx.xml.gz` |
+| 生成状态 | `https://fastly.jsdelivr.net/gh/qdpdwjx/EPG@dist/status.json` |
 
-备用（gcore）同路径，只换主机：`https://gcore.jsdelivr.net/gh/qdpdwjx/epg@dist/<同名文件>`。
+备用（gcore）同路径，只换主机：`https://gcore.jsdelivr.net/gh/qdpdwjx/EPG@dist/<同名文件>`。
 
 注意事项：
 
 - 别用 `cdn.jsdelivr.net`，在很多国内网络下会被重置
-- 判断"是仓库没更新还是 CDN 缓存旧"：拿 `https://gcore.jsdelivr.net/gh/qdpdwjx/epg@<commit-sha>/status.json` 对照，固定 commit 的地址一定是最新的
+- 判断"是仓库没更新还是 CDN 缓存旧"：拿 `https://gcore.jsdelivr.net/gh/qdpdwjx/EPG@<commit-sha>/status.json` 对照，固定 commit 的地址一定是最新的
 - jsDelivr 单文件上限 20 MB，`epg.xml` 目前 13 MB 左右还在限内，以后真涨到 20 MB 以上这条就只能用 `.gz` 或走 Pages
-- 分支文件会被 CDN 缓存，工作流推完会自动调 `purge.jsdelivr.net` 清一次；手动清可以把 URL 换成 `https://purge.jsdelivr.net/gh/qdpdwjx/epg@dist/epg-wjx.xml.gz`，purge 之后 gcore 也可能要几分钟到几十分钟才回源
+- 分支文件会被 CDN 缓存，工作流推完会自动调 `purge.jsdelivr.net` 清一次；手动清可以把 URL 换成 `https://purge.jsdelivr.net/gh/qdpdwjx/EPG@dist/epg-wjx.xml.gz`，purge 之后 gcore 也可能要几分钟到几十分钟才回源
 - 想拿固定不变的地址（缓存更久），可以给 `dist` 打个日期 tag，用 `@tag` 引用，但每次都得换地址
 
 ## 在 TVBox 里怎么填
 
 ```json
 {
-  "epg": "https://qdpdwjx.github.io/epg/epg.xml.gz"
+  "epg": "https://qdpdwjx.github.io/EPG/epg.xml.gz"
 }
 ```
 
@@ -57,14 +57,14 @@
 
 ```json
 {
-  "epg": "https://qdpdwjx.github.io/epg/epg.xml.gz|CCTV1,湖南卫视"
+  "epg": "https://qdpdwjx.github.io/EPG/epg.xml.gz|CCTV1,湖南卫视"
 }
 ```
 
 m3u 头部：
 
 ```
-#EXTM3U x-tvg-url="https://qdpdwjx.github.io/epg/epg.xml.gz"
+#EXTM3U x-tvg-url="https://qdpdwjx.github.io/EPG/epg.xml.gz"
 ```
 
 DIYP 的 EPG 接口直接填上面任意一个 `.xml.gz` 地址。
@@ -95,7 +95,7 @@ DIYP 的 EPG 接口直接填上面任意一个 `.xml.gz` 地址。
 ]
 ```
 
-`playlist/wjx.m3u` 是同一套源的 m3u 版，构建时会原样拷进产物目录（脚本只拷 `.m3u`/`.m3u8`，TXT 源不拷），所以能直接订阅 `https://qdpdwjx.github.io/epg/wjx.m3u`。它的头部写了三路 EPG，按 Pages → fastly → gcore 排：
+`playlist/wjx.m3u` 是同一套源的 m3u 版，构建时会原样拷进产物目录（脚本只拷 `.m3u`/`.m3u8`，TXT 源不拷），所以能直接订阅 `https://qdpdwjx.github.io/EPG/wjx.m3u`。它的头部写了三路 EPG，按 Pages → fastly → gcore 排：
 
 ```
 #EXTM3U x-tvg-url="Pages地址&fastly地址&gcore地址"

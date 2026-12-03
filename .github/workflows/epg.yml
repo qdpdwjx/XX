@@ -62,7 +62,7 @@ jobs:
               commit -qm "build $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" dist:dist
           cd ..
-          for f in epg.xml epg.xml.gz epg-mini.xml epg-mini.xml.gz epg-wjx.xml epg-wjx.xml.gz channels.txt epg-wjx-channels.txt status.json; do
+          for f in epg.xml epg.xml.gz epg-mini.xml epg-mini.xml.gz epg-wjx.xml epg-wjx.xml.gz epg-mao.xml epg-mao.xml.gz epg-wjx-channels.txt epg-mao-channels.txt channels.txt wjx.m3u mao.m3u status.json; do
             curl -s -o /dev/null --max-time 20 "https://purge.jsdelivr.net/gh/${REPO}@dist/${f}" || true
             sleep 2
           done
