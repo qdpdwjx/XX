@@ -16,7 +16,9 @@
 | 按清单出包（只含 `playlist/wjx.txt` 里的频道） | `https://qdpdwjx.github.io/epg/epg-wjx.xml.gz` |
 | 清单频道对照表 | `https://qdpdwjx.github.io/epg/epg-wjx-channels.txt` |
 | 频道对照表 | `https://qdpdwjx.github.io/epg/channels.txt` |
-| 直播清单 m3u（同一套源，头部带三源 EPG） | `https://qdpdwjx.github.io/epg/wjx.m3u` |
+| 直播清单 m3u（wjx，头部带三源 EPG） | `https://qdpdwjx.github.io/epg/wjx.m3u` |
+| 按清单出包（mao 那套山东移动源） | `https://qdpdwjx.github.io/epg/epg-mao.xml.gz` |
+| 直播清单 m3u（mao，头部带三源 EPG） | `https://qdpdwjx.github.io/epg/mao.m3u` |
 | 生成状态 / 各源成败 | `https://qdpdwjx.github.io/epg/status.json` |
 
 ## 国内加速（jsDelivr）
@@ -88,7 +90,8 @@ DIYP 的 EPG 接口直接填上面任意一个 `.xml.gz` 地址。
 
 ```json
 "channel_lists": [
-  { "name": "wjx", "file": "playlist/wjx.txt", "output": "epg-wjx" }
+  { "name": "wjx", "file": "playlist/wjx.txt", "output": "epg-wjx" },
+  { "name": "mao", "file": "playlist/mao.txt", "output": "epg-mao" }
 ]
 ```
 
