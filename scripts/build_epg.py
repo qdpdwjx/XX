@@ -18,6 +18,7 @@ import gzip
 import json
 import os
 import re
+import shutil
 import sys
 import time
 import unicodedata
@@ -612,9 +613,22 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
     with open(os.path.join(out_dir, "status.json"), "w", encoding="utf-8") as fh:
         json.dump(status_doc, fh, ensure_ascii=False, indent=2)
 
+    copy_playlists(out_dir)
+
     write_index(out_dir, status_doc, order, display)
     log(f"[完成] 频道 {len(order)} / 节目 {total_progs}")
     return 0
+
+
+def copy_playlists(out_dir: str) -> None:
+    """把 playlist 下的 m3u 原样拷进产物目录，方便直接订阅（TXT 源不拷）。"""
+    src_dir = os.path.join(REPO, "playlist")
+    if not os.path.isdir(src_dir):
+        return
+    for name in sorted(os.listdir(src_dir)):
+        if name.lower().endswith((".m3u", ".m3u8")):
+            shutil.copyfile(os.path.join(src_dir, name), os.path.join(out_dir, name))
+            log(f"[清单] 拷贝 {name} 进产物目录")
 
 
 def write_index(out_dir: str, st: dict, order, display) -> None:

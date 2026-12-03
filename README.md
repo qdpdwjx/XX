@@ -16,6 +16,7 @@
 | 按清单出包（只含 `playlist/wjx.txt` 里的频道） | `https://qdpdwjx.github.io/epg/epg-wjx.xml.gz` |
 | 清单频道对照表 | `https://qdpdwjx.github.io/epg/epg-wjx-channels.txt` |
 | 频道对照表 | `https://qdpdwjx.github.io/epg/channels.txt` |
+| 直播清单 m3u（同一套源，头部带三源 EPG） | `https://qdpdwjx.github.io/epg/wjx.m3u` |
 | 生成状态 / 各源成败 | `https://qdpdwjx.github.io/epg/status.json` |
 
 ## 国内加速（jsDelivr）
@@ -90,6 +91,14 @@ DIYP 的 EPG 接口直接填上面任意一个 `.xml.gz` 地址。
   { "name": "wjx", "file": "playlist/wjx.txt", "output": "epg-wjx" }
 ]
 ```
+
+`playlist/wjx.m3u` 是同一套源的 m3u 版，构建时会原样拷进产物目录（脚本只拷 `.m3u`/`.m3u8`，TXT 源不拷），所以能直接订阅 `https://qdpdwjx.github.io/epg/wjx.m3u`。它的头部写了三路 EPG，按 Pages → fastly → gcore 排：
+
+```
+#EXTM3U x-tvg-url="Pages地址&fastly地址&gcore地址"
+```
+
+`&` 分隔是 TVBox 认的写法，遇到前面的取不到会落到下一个；如果你的播放器不认多源，把 `x-tvg-url` 换成想要的那一路即可。
 
 清单里对不上的频道不会硬塞数据，`status.json` 的 `channel_lists[].missing_names` 会列出来；`epg-wjx-channels.txt` 则给出「清单原名 → 内部 id → 节目数」，方便判断是缺数据还是名字没映射（映射加在 `aliases.json`）。
 
