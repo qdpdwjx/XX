@@ -33,6 +33,14 @@
   ],
   "sources": [
     {
+      "name": "sumingyd",
+      "url": "https://raw.githubusercontent.com/sumingyd/xml/main/epg.xml.gz",
+      "priority": 0,
+      "enabled": true,
+      "only_lists": true,
+      "_note": "山东电信直播源整理者自建，1301 频道含崂山/黄岛生活/莱西/平度/龙口/泰山等区县台，带 desc；设为首选，清单包里山东本地频道优先用它。解压 90MB，only_lists 限定只补清单频道，不进完整包"
+    },
+    {
       "name": "SD-EPG",
       "url": "https://raw.githubusercontent.com/sggc/SD-EPG/main/EPG/sdm.xml.gz",
       "priority": 0,
@@ -45,14 +53,6 @@
       "priority": 1,
       "enabled": true,
       "_note": "同仓库聚合包，地市台更新比 sdm 快（能到明天），用来补 sdm 里已过期的频道"
-    },
-    {
-      "name": "sumingyd",
-      "url": "https://raw.githubusercontent.com/sumingyd/xml/main/epg.xml.gz",
-      "priority": 2,
-      "enabled": true,
-      "only_lists": true,
-      "_note": "山东电信直播源整理者自建的 EPG，1301 频道含崂山/黄岛生活/莱西/平度/龙口/泰山等区县台，带 desc；解压 90MB，只用来补清单里的频道，不进完整包"
     },
     {
       "name": "SD-EPG-false",
