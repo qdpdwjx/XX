@@ -92,11 +92,10 @@ DIYP 的 EPG 接口直接填上面任意一个 `.xml.gz` 地址。
 
 `sources.json` 里按 `priority` 排序，数字小的优先：同一个频道同一时段，优先源的节目会保留，后面的源只补空档。
 
-默认启用六个：
+默认启用八个：
 
 | 源 | 说明 |
 | --- | --- |
-| iqilu 官方接口 | 山东广电闪电新闻 `sdxw.iqilu.com/v1/app/play/program/qilu`，齐鲁频道**当天** 00:00–23:59 的官方节目单（只认 `qilu` 一个频道码，没有历史/未来），当天档期以它为准 |
 | SD-EPG（sdm.xml.gz） | 山东移动本地源，青岛 QTV / 地市台，首源 |
 | SD-EPG-agg（sggc.xml.gz） | 同仓库聚合包，地市台能更新到明天，补 sdm 里已过期的频道 |
 | sumingyd（epg.xml.gz） | 山东电信直播源整理者自建，1301 频道，含崂山/黄岛生活/莱西/平度/龙口/泰山等区县台，带 desc。解压 90MB，`only_lists` 限定只补清单频道，不进完整包 |
@@ -108,7 +107,9 @@ DIYP 的 EPG 接口直接填上面任意一个 `.xml.gz` 地址。
 
 增删源只改 `sources.json`，`enabled` 置 `false` 即可停用；优先级靠 `priority` 调。加新源只要能返回 XMLTV 就行，不限定域名。
 
-不是 XMLTV 的接口（比如 iqilu 的 JSON 节目单）用 `"type": "iqilu"` + `"channel": "山东齐鲁"` 声明，脚本会把它解析成 XMLTV 再参与合并：
+脚本还留了一条非 XMLTV 接口的解析分支（`"type": "iqilu"`，对应山东广电闪电新闻的 `program/qilu`，只给齐鲁频道当天档期），默认没启用，需要时把下面这段加回 `sources` 即可：
+
+ `"type": "iqilu"` + `"channel": "山东齐鲁"` 声明，脚本会把它解析成 XMLTV 再参与合并：
 
 ```json
 {

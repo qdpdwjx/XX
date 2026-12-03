@@ -6,10 +6,21 @@
   "min_programmes": 8,
   "cctv_dash_alias": true,
   "id_aliases": {
-    "凤凰中文": ["凤凰中文台", "凤凰卫视中文台"],
-    "凤凰资讯": ["凤凰资讯台", "凤凰卫视资讯台"],
-    "凤凰香港": ["凤凰卫视香港台", "凤凰香港台"],
-    "民视新闻": ["民视新闻台"],
+    "凤凰中文": [
+      "凤凰中文台",
+      "凤凰卫视中文台"
+    ],
+    "凤凰资讯": [
+      "凤凰资讯台",
+      "凤凰卫视资讯台"
+    ],
+    "凤凰香港": [
+      "凤凰卫视香港台",
+      "凤凰香港台"
+    ],
+    "民视新闻": [
+      "民视新闻台"
+    ],
     "_note": "额外输出这些 id（同时作为 display-name），解决 m3u 里写全称/简称、播放器按 id 或 display-name 匹配都对不上的问题"
   },
   "channel_lists": [
@@ -21,15 +32,6 @@
     }
   ],
   "sources": [
-    {
-      "name": "iqilu-qilu",
-      "type": "iqilu",
-      "channel": "山东齐鲁",
-      "url": "https://sdxw.iqilu.com/v1/app/play/program/qilu",
-      "priority": 0,
-      "enabled": true,
-      "_note": "山东广电闪电新闻 APP 官方接口，齐鲁频道当天节目单（只覆盖当天，接口只认 qilu 这一个频道码），今天的档期以官方为准"
-    },
     {
       "name": "SD-EPG",
       "url": "https://raw.githubusercontent.com/sggc/SD-EPG/main/EPG/sdm.xml.gz",
