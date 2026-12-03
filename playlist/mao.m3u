@@ -1,4 +1,4 @@
-#EXTM3U x-tvg-url="https://qdpdwjx.github.io/EPG/epg-mao.xml.gz&https://fastly.jsdelivr.net/gh/qdpdwjx/EPG@dist/epg-mao.xml.gz&https://gcore.jsdelivr.net/gh/qdpdwjx/EPG@dist/epg-mao.xml.gz"
+#EXTM3U x-tvg-url="https://qdpdwjx.github.io/XX/epg-mao.xml.gz&https://fastly.jsdelivr.net/gh/qdpdwjx/XX@dist/epg-mao.xml.gz&https://gcore.jsdelivr.net/gh/qdpdwjx/XX@dist/epg-mao.xml.gz"
 #EXTGRP:电视直播
 #EXTINF:-1 tvg-id="CCTV-1综合" tvg-name="CCTV-1综合" group-title="电视直播",CCTV-1综合
 http://39.134.144.6:8089/PLTV/88888888/224/3221225859/index.m3u8
