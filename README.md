@@ -20,21 +20,26 @@
 
 ## 国内加速（jsDelivr）
 
-`*.github.io` 在国内经常抽风，所以工作流会把产物额外推到一个 `dist` 分支（每次单条提交强推，仓库不会堆积历史），由 jsDelivr 回源，换成下面的地址即可：
+`*.github.io` 在国内经常抽风，所以工作流会把产物额外推到一个 `dist` 分支（每次单条提交强推，仓库不会堆积历史），由 jsDelivr 回源。
 
-| 用途 | 地址 |
+**取用顺序：Pages → `fastly.jsdelivr.net` → `gcore.jsdelivr.net`。** Pages 是构建完立刻发布，最新；fastly 清缓存响应最快；gcore 的边缘缓存刷新最慢，实测会落后一到两轮构建（`status.json`、清单包可能还是上一版的），所以只当备用。`testingcf.jsdelivr.net` 表现和 fastly 接近，也可以顶替。
+
+| 用途 | 加速地址（推荐 fastly） |
 | --- | --- |
-| 完整包 | `https://gcore.jsdelivr.net/gh/qdpdwjx/epg@dist/epg.xml.gz` |
-| 未压缩版 | `https://gcore.jsdelivr.net/gh/qdpdwjx/epg@dist/epg.xml` |
-| 精简包 | `https://gcore.jsdelivr.net/gh/qdpdwjx/epg@dist/epg-mini.xml.gz` |
-| 清单专用包 | `https://gcore.jsdelivr.net/gh/qdpdwjx/epg@dist/epg-wjx.xml.gz` |
-| 生成状态 | `https://gcore.jsdelivr.net/gh/qdpdwjx/epg@dist/status.json` |
+| 完整包 | `https://fastly.jsdelivr.net/gh/qdpdwjx/epg@dist/epg.xml.gz` |
+| 未压缩版 | `https://fastly.jsdelivr.net/gh/qdpdwjx/epg@dist/epg.xml` |
+| 精简包 | `https://fastly.jsdelivr.net/gh/qdpdwjx/epg@dist/epg-mini.xml.gz` |
+| 清单专用包 | `https://fastly.jsdelivr.net/gh/qdpdwjx/epg@dist/epg-wjx.xml.gz` |
+| 生成状态 | `https://fastly.jsdelivr.net/gh/qdpdwjx/epg@dist/status.json` |
+
+备用（gcore）同路径，只换主机：`https://gcore.jsdelivr.net/gh/qdpdwjx/epg@dist/<同名文件>`。
 
 注意事项：
 
-- 用 `gcore.jsdelivr.net`，`cdn.jsdelivr.net` 在很多国内网络下会被重置
+- 别用 `cdn.jsdelivr.net`，在很多国内网络下会被重置
+- 判断"是仓库没更新还是 CDN 缓存旧"：拿 `https://gcore.jsdelivr.net/gh/qdpdwjx/epg@<commit-sha>/status.json` 对照，固定 commit 的地址一定是最新的
 - jsDelivr 单文件上限 20 MB，`epg.xml` 目前 13 MB 左右还在限内，以后真涨到 20 MB 以上这条就只能用 `.gz` 或走 Pages
-- 分支文件会被 CDN 缓存，工作流推完会自动调 `purge.jsdelivr.net` 清一次；手动清可以把 URL 换成 `https://purge.jsdelivr.net/gh/qdpdwjx/epg@dist/epg-wjx.xml.gz`
+- 分支文件会被 CDN 缓存，工作流推完会自动调 `purge.jsdelivr.net` 清一次；手动清可以把 URL 换成 `https://purge.jsdelivr.net/gh/qdpdwjx/epg@dist/epg-wjx.xml.gz`，purge 之后 gcore 也可能要几分钟到几十分钟才回源
 - 想拿固定不变的地址（缓存更久），可以给 `dist` 打个日期 tag，用 `@tag` 引用，但每次都得换地址
 
 ## 在 TVBox 里怎么填
@@ -60,6 +65,8 @@ m3u 头部：
 ```
 
 DIYP 的 EPG 接口直接填上面任意一个 `.xml.gz` 地址。
+
+播放器支持填多个 EPG 源时，按 `Pages → fastly → gcore` 的顺序排，前面的取不到再落到下一个。
 
 ## 频道 id 规则
 
