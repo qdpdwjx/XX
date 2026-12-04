@@ -21,7 +21,10 @@
     "民视新闻": [
       "民视新闻台"
     ],
-    "_note": "额外输出这些 id（同时作为 display-name），解决 m3u 里写全称/简称、播放器按 id 或 display-name 匹配都对不上的问题"
+    "_note": "额外输出这些 id（同时作为 display-name），解决 m3u 里写全称/简称、播放器按 id 或 display-name 匹配都对不上的问题",
+    "军旅剧场": [
+      "华数军旅剧场"
+    ]
   },
   "channel_lists": [
     {
