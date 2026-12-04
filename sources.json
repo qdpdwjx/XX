@@ -112,5 +112,9 @@
       "enabled": false,
       "_note": "全球完整版，体积大，需要境外频道时再开"
     }
-  ]
+  ],
+  "min_fill_minutes": 1,
+  "min_programme_minutes": 1,
+  "max_programme_hours": 8,
+  "blocked": {}
 }

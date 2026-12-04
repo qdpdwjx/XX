@@ -283,6 +283,13 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
     timeout = float(cfg.get("timeout", 40))
     retries = int(cfg.get("retries", 1))
     ua = cfg.get("user_agent", DEFAULT_UA)
+    min_dur = timedelta(minutes=float(cfg.get("min_programme_minutes", 1)))
+    max_dur = timedelta(hours=float(cfg.get("max_programme_hours", 8)))
+    min_fill = timedelta(minutes=float(cfg.get("min_fill_minutes", 1)))
+    # 人工屏蔽：{"频道id": ["2026-12-04", ...]}，这些天的该频道数据整段不用，宁缺勿错
+    blocked = {
+        k: set(v) for k, v in (cfg.get("blocked") or {}).items() if isinstance(v, list)
+    }
 
     parsed = []
     status = []
@@ -382,27 +389,65 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
                 continue
             if p["start"] < window_start or p["start"] > window_end:
                 continue
+            bl = blocked.get(cid)
+            if bl and p["start"].strftime("%Y-%m-%d") in bl:
+                continue
             stop = p["stop"]
             if stop is None or stop <= p["start"]:
                 stop = p["start"] + timedelta(minutes=30)
+            # 单条节目时长离谱（串台、抓错日期）先丢掉，让后面的源补这段
+            if stop - p["start"] < min_dur or stop - p["start"] > max_dur:
+                continue
             if stop > window_end + timedelta(hours=6):
                 stop = window_end + timedelta(hours=6)
             candidates.setdefault(cid, []).append((p["start"], stop, idx, p))
 
-    # 同一频道按时间排序、按源优先级去重叠
+    # 以首源为主：按源优先级逐层占位，后面的源只补前面没覆盖到的空洞
+    def subtract(span_start, span_stop, occupied):
+        """从 [span_start, span_stop] 里刨掉已占区间，返回剩余片段。"""
+        free = [(span_start, span_stop)]
+        for os_, oe in occupied:
+            nxt = []
+            for fs, fe in free:
+                if oe <= fs or os_ >= fe:
+                    nxt.append((fs, fe))
+                    continue
+                if os_ > fs:
+                    nxt.append((fs, min(os_, fe)))
+                if oe < fe:
+                    nxt.append((max(oe, fs), fe))
+            free = nxt
+            if not free:
+                break
+        return free
+
     merged = {}
+    contrib = {}
     for cid, items in candidates.items():
-        items.sort(key=lambda x: (x[0], x[2]))
+        by_src = {}
+        for start, stop, idx, p in items:
+            by_src.setdefault(idx, []).append((start, stop, p))
+        occupied = []
         accepted = []
-        last_stop = None
-        for start, stop, _idx, p in items:
-            if last_stop is not None and start < last_stop:
-                continue
-            accepted.append((start, stop, p))
-            last_stop = stop
-        merged[cid] = accepted
+        for idx in sorted(by_src):
+            own_last = None
+            for start, stop, p in sorted(by_src[idx], key=lambda x: x[0]):
+                if own_last is not None and start < own_last:
+                    continue  # 同一源内部的重复条目
+                own_last = stop
+                for gs, ge in subtract(start, stop, occupied):
+                    if ge - gs < min_fill:
+                        continue  # 剩下的碎片太短，不值得填
+                    accepted.append((gs, ge, p))
+                    occupied.append((gs, ge))
+                    contrib[idx] = contrib.get(idx, 0) + 1
+        occupied.sort()
+        merged[cid] = sorted(accepted, key=lambda x: x[0])
 
     # 节目太少的频道多半是源里只有一两条残缺数据，留着反而让人以为 EPG 坏了
+    for idx, cnt in contrib.items():
+        if idx < len(status):
+            status[idx]["used"] = cnt
     min_prog = int(cfg.get("min_programmes", 8))
     keep_ids = [cid for cid, items in merged.items() if len(items) >= min_prog]
     if not keep_ids:
