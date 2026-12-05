@@ -532,6 +532,52 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
                 break
         return free
 
+    # 人工补录：源里完全没有的时段（县级台白天/晚间播电视剧，公开 EPG 只给新闻栏目）
+    # manual.json 里按 频道 -> 日期 -> [["19:55","22:20","伟大的转折"], ...]
+    # 用 idx = -1 参与合并，按优先级排序时排在最前，先占位，其他源只能补它没覆盖的地方
+    manual = {}
+    man_path = cfg.get("manual_file") or "manual.json"
+    man_path = man_path if os.path.isabs(man_path) else os.path.join(REPO, man_path)
+    if os.path.exists(man_path):
+        try:
+            with open(man_path, encoding="utf-8") as fh:
+                manual = (json.load(fh) or {}).get("channels") or {}
+        except Exception as exc:  # noqa: BLE001
+            log(f"[人工] manual.json 解析失败，忽略：{exc}")
+    manual_count = 0
+    for raw_cid, days in manual.items():
+        cid = canon_of(raw_cid, aliases, known)
+        if not cid or not isinstance(days, dict):
+            continue
+        for day, rows in days.items():
+            try:
+                base_day = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=CST)
+            except ValueError:
+                continue
+            for row in rows or []:
+                if not (isinstance(row, (list, tuple)) and len(row) >= 3):
+                    continue
+                hhmm_s, hhmm_e, title = str(row[0]), str(row[1]), str(row[2]).strip()
+                try:
+                    hs, ms = [int(x) for x in hhmm_s.split(":")]
+                    he, me = [int(x) for x in hhmm_e.split(":")]
+                except ValueError:
+                    continue
+                start = base_day + timedelta(hours=hs, minutes=ms)
+                stop = base_day + timedelta(hours=he, minutes=me)
+                if stop <= start:  # 跨零点
+                    stop += timedelta(days=1)
+                if not title or start < window_start or start > window_end:
+                    continue
+                candidates.setdefault(cid, []).append(
+                    (start, stop, -1,
+                     {"channel": raw_cid, "start": start, "stop": stop, "title": title,
+                      "sub": "", "desc": "", "category": ""})
+                )
+                manual_count += 1
+    if manual_count:
+        log(f"[人工] manual.json 补入 {manual_count} 条")
+
     # 占位频道：某些源对没有真实排期的县级台，只按整点写一条「频道名」凑数
     # （SD-EPG 的 false.xml.gz 里高密/青州/诸城/寿光/安丘/昌邑/临朐/奎文就是这样，
     #  它自己的 config/false_epg_channels.json 直接叫「虚假EPG频道」）。
@@ -571,7 +617,7 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
 
     # 节目太少的频道多半是源里只有一两条残缺数据，留着反而让人以为 EPG 坏了
     for idx, cnt in contrib.items():
-        if idx < len(status):
+        if 0 <= idx < len(status):  # -1 是人工补录，不对应任何源
             status[idx]["used"] = cnt
     min_prog = int(cfg.get("min_programmes", 8))
     keep_ids = [cid for cid, items in merged.items() if len(items) >= min_prog]
