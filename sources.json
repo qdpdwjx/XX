@@ -139,6 +139,21 @@
       "priority": 9,
       "enabled": false,
       "_note": "全球完整版，体积大，需要境外频道时再开"
+    },
+    {
+      "name": "tvmao-潍坊",
+      "type": "tvmao",
+      "url": "https://www.tvmao.com/program/",
+      "base": "https://www.tvmao.com/program/",
+      "priority": -1,
+      "days": 7,
+      "channels": {
+        "潍坊新闻综合": "SDWF-SDWF1",
+        "潍坊公共": "SDWF-SDWF2",
+        "潍坊经济生活": "SDWF-SDWF3",
+        "潍坊科教文化": "SDWF-SDWF4"
+      },
+      "slot_max_minutes": 240
     }
   ],
   "min_fill_minutes": 1,

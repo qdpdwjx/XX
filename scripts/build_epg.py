@@ -60,6 +60,84 @@ def log(msg: str) -> None:
 # ---------------------------------------------------------------- 抓取 / 解析
 
 
+TVMAO_ITEM = re.compile(
+    r'<span class="(?:am|pm)[^"]*">\s*(\d{2}):(\d{2})\s*</span>\s*<span class="p_show"><a title="([^"]*)"',
+    re.S,
+)
+TVMAO_DAY = re.compile(r'-w(\d)\.html"[\s\S]{0,240}?<span>(\d{2})-(\d{2})</span>')
+
+
+def fetch_tvmao(src: dict, timeout: float, ua: str, retries: int):
+    """电视猫频道页（www.tvmao.com/program/<code>-w<d>.html），按周一~周日抓 7 天。
+
+    页面只给每档的开始时间，没有结束时间，用下一档的开始时间补，当天最后一档封顶到 24:00。
+    适合给地市台补全天节目，精度到分钟级编排。
+    """
+    chans = src.get("channels") or {}
+    if not chans:
+        raise ValueError("tvmao 源没有配置 channels")
+    base = src.get("base") or "https://www.tvmao.com/program/"
+    days = int(src.get("days", 7))
+    now = datetime.now(CST)
+    progs, channels, total_kb = [], [], 0.0
+    for name, code in chans.items():
+        channels.append({"id": code, "names": [name], "icon": ""})
+        for d in range(1, days + 1):
+            url = f"{base}{code}-w{d}.html"
+            html = ""
+            for _attempt in range(retries + 1):
+                try:
+                    req = urllib.request.Request(url, headers={"User-Agent": ua, "Referer": base})
+                    with urllib.request.urlopen(req, timeout=timeout) as resp:
+                        html = resp.read().decode("utf-8", "ignore")
+                    break
+                except Exception:  # noqa: BLE001
+                    html = ""
+            if not html:
+                continue
+            total_kb += len(html) / 1024
+            day = None
+            for m in TVMAO_DAY.finditer(html):
+                if int(m.group(1)) == d:
+                    mm, dd = int(m.group(2)), int(m.group(3))
+                    year = now.year + (1 if mm < now.month - 5 else 0)
+                    try:
+                        day = datetime(year, mm, dd, tzinfo=CST)
+                    except ValueError:
+                        day = None
+                    break
+            if day is None:
+                continue
+            slots = []
+            for m in TVMAO_ITEM.finditer(html):
+                hh, mi, title = int(m.group(1)), int(m.group(2)), m.group(3).strip()
+                if title:
+                    slots.append((hh * 60 + mi, title))
+            slots.sort()
+            day_end = day + timedelta(days=1)
+            cap = float(src.get("slot_max_minutes", 0))  # 0 = 一直延到下一档
+            for i, (mins, title) in enumerate(slots):
+                start = day + timedelta(minutes=mins)
+                # 电视猫只有开始时间，默认延到下一档开始，保证时间轴连续；
+                # 若配置了 slot_max_minutes，则超出的部分留空
+                if i + 1 < len(slots):
+                    stop = day + timedelta(minutes=slots[i + 1][0])
+                else:
+                    stop = start + timedelta(minutes=60)
+                if cap > 0:
+                    stop = min(stop, start + timedelta(minutes=cap))
+                stop = min(stop, day_end)
+                if stop <= start:
+                    continue
+                progs.append(
+                    {"channel": code, "start": start, "stop": stop, "title": title,
+                     "sub": "", "desc": "", "category": ""}
+                )
+    if not progs:
+        raise ValueError("电视猫没有返回节目")
+    return channels, progs, round(total_kb, 1)
+
+
 def fetch(url: str, timeout: float, ua: str, retries: int) -> bytes:
     if url.startswith("file://"):
         path = url[7:]
@@ -298,7 +376,10 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
         t0 = time.time()
         log(f"[抓取] {name}  {url}")
         try:
-            if src.get("type") == "iqilu":
+            if src.get("type") == "tvmao":
+                channels, progs, kb = fetch_tvmao(src, timeout, ua, retries)
+                parsed.append((src, channels, progs))
+            elif src.get("type") == "iqilu":
                 channels, progs, kb = fetch_iqilu(src, timeout, ua, retries)
                 parsed.append((src, channels, progs))
             else:
