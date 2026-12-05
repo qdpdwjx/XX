@@ -316,6 +316,16 @@ def clean_name(name: str) -> str:
     return s
 
 
+
+def _same_as_channel(title: str, cid: str) -> bool:
+    """标题归一化后是否就等于频道名本身（占位节目的特征）。"""
+    t = re.sub(r"[\s\u3000]+", "", title or "").upper()
+    c = re.sub(r"[\s\u3000]+", "", cid or "").upper()
+    if not t:
+        return False
+    return t == c or clean_name(t) == clean_name(c)
+
+
 def is_junk(cid: str) -> bool:
     """过滤掉源里混进来的录制/临时频道，例如 CCTV9-TVMAO-2026。"""
     if not cid or len(cid) > 24:
@@ -521,6 +531,20 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
             if not free:
                 break
         return free
+
+    # 占位频道：某些源对没有真实排期的县级台，只按整点写一条「频道名」凑数
+    # （SD-EPG 的 false.xml.gz 里高密/青州/诸城/寿光/安丘/昌邑/临朐/奎文就是这样，
+    #  它自己的 config/false_epg_channels.json 直接叫「虚假EPG频道」）。
+    # 这种数据在播放器上看着「有 EPG」，实际每条都只是频道名，比留空更误导，整条丢掉。
+    placeholder_cids = []
+    for cid, items in list(candidates.items()):
+        if not items:
+            continue
+        if all(_same_as_channel(p["title"], cid) for _, _, _, p in items):
+            placeholder_cids.append(cid)
+            del candidates[cid]
+    if placeholder_cids:
+        log(f"[占位] 丢弃 {len(placeholder_cids)} 个只有频道名的假节目单：{'、'.join(placeholder_cids)}")
 
     merged = {}
     contrib = {}
@@ -757,6 +781,7 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
         "outputs": outputs,
         "sources": status,
         "channel_lists": list_infos,
+        "placeholder_channels": placeholder_cids,
     }
     with open(os.path.join(out_dir, "status.json"), "w", encoding="utf-8") as fh:
         json.dump(status_doc, fh, ensure_ascii=False, indent=2)
