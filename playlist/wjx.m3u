@@ -252,6 +252,8 @@ http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL40000008/index.m3u8
 http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL40000009/index.m3u8
 #EXTINF:-1 tvg-id="四川卫视 4K" tvg-name="四川卫视 4K" group-title="电视直播",四川卫视 4K
 http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL40000010/index.m3u8
+#EXTINF:-1 tvg-id="军旅剧场" tvg-name="军旅剧场" group-title="电视直播",军旅剧场
+http://naslmd2.myqnapcloud.com:4022/udp/239.3.1.68:4120
 #EXTINF:-1 tvg-id="凤凰中文" tvg-name="凤凰中文" group-title="电视直播",凤凰中文
 http://bobohome.ignorelist.com:20247/fengshows?id=2.m3u8
 #EXTINF:-1 tvg-id="凤凰资讯" tvg-name="凤凰资讯" group-title="电视直播",凤凰资讯
@@ -260,12 +262,9 @@ http://bobohome.ignorelist.com:20247/fengshows?id=1.m3u8
 http://ccav.zone.id/php/fh.php?id=2
 #EXTINF:-1 tvg-id="凤凰资讯" tvg-name="凤凰资讯" group-title="电视直播",凤凰资讯
 http://ccav.zone.id/php/fh.php?id=1
-#EXTINF:-1 tvg-id="凤凰卫视香港台" tvg-name="凤凰卫视资讯台" group-title="电视直播",凤凰卫视香港台
+#EXTINF:-1 tvg-id="凤凰卫视香港台" tvg-name="凤凰卫视香港台" group-title="电视直播",凤凰卫视香港台
 http://bobohome.ignorelist.com:20247/fengshows?id=3.m3u8
 #EXTINF:-1 tvg-id="民视新闻" tvg-name="民视新闻" group-title="电视直播",民视新闻
 https://livedata.cloudokyo.cloud/hls/094041f3-7cb6-4dd1-a2e6-de1b1e6c8d29/hls_480p/video.m3u8
 #EXTINF:-1 tvg-id="电影娱乐信息" tvg-name="电影娱乐信息" group-title="电视直播",电影娱乐信息
 https://live-auth.51kandianshi.com/szgd/csztv4.m3u8
-#EXTGRP:加密节目_10086
-#EXTINF:-1 tvg-id="1905电影网" tvg-name="1905电影网" group-title="加密节目_10086",1905电影网
-http://php.jdshipin.com/1905.php
