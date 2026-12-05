@@ -80,19 +80,31 @@ def fetch_tvmao(src: dict, timeout: float, ua: str, retries: int):
     days = int(src.get("days", 7))
     now = datetime.now(CST)
     progs, channels, total_kb = [], [], 0.0
+    # 电视猫有两种频道页路径：/program/CODE-w1.html 和 /program/CODE/CODE-w1.html
+    # （潍坊是前者，CHC 付费台是后者），第一次成功后记住用哪种，别每天都试错
+    form_cache: dict[str, str] = {}
     for name, code in chans.items():
         channels.append({"id": code, "names": [name], "icon": ""})
         for d in range(1, days + 1):
-            url = f"{base}{code}-w{d}.html"
+            forms = [form_cache[code]] if code in form_cache else [
+                f"{base}{code}-w{d}.html",
+                f"{base}{code}/{code}-w{d}.html",
+            ]
             html = ""
-            for _attempt in range(retries + 1):
-                try:
-                    req = urllib.request.Request(url, headers={"User-Agent": ua, "Referer": base})
-                    with urllib.request.urlopen(req, timeout=timeout) as resp:
-                        html = resp.read().decode("utf-8", "ignore")
+            for form in forms:
+                for _attempt in range(retries + 1):
+                    try:
+                        req = urllib.request.Request(
+                            form, headers={"User-Agent": ua, "Referer": base}
+                        )
+                        with urllib.request.urlopen(req, timeout=timeout) as resp:
+                            html = resp.read().decode("utf-8", "ignore")
+                        break
+                    except Exception:  # noqa: BLE001
+                        html = ""
+                if html:
+                    form_cache.setdefault(code, form)
                     break
-                except Exception:  # noqa: BLE001
-                    html = ""
             if not html:
                 continue
             total_kb += len(html) / 1024
@@ -461,9 +473,17 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
                     icons[cid] = ch["icon"]
 
         only_lists = bool(src.get("only_lists"))
+        # 源级频道黑名单：某些源个别频道排期整体是错的（如 sumingyd 的 CHC 三台），
+        # 直接把该源的这个频道整条剔掉，让下一优先级源接管，别让它抢了首源位置
+        excl = {
+            canon_of(str(x), aliases, known) or str(x)
+            for x in (src.get("exclude_channels") or [])
+        }
         for p in progs:
             cid = raw_map.get((idx, p["channel"]))
             if not cid:
+                continue
+            if cid in excl:
                 continue
             # only_lists 的源（体积大、频道杂）只往清单包里补数据，不进完整包
             if only_lists and cid not in list_cids:
@@ -876,3 +896,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+

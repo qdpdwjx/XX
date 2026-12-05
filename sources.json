@@ -75,7 +75,12 @@
       "priority": 0,
       "enabled": true,
       "only_lists": true,
-      "_note": "山东电信直播源整理者自建，1301 频道含崂山/黄岛生活/莱西/平度/龙口/泰山等区县台，带 desc；设为首选，清单包里山东本地频道优先用它。解压 90MB，only_lists 限定只补清单频道，不进完整包"
+      "_note": "山东电信直播源整理者自建，1301 频道含崂山/黄岛生活/莱西/平度/龙口/泰山等区县台，带 desc；设为首选，清单包里山东本地频道优先用它。解压 90MB，only_lists 限定只补清单频道，不进完整包；另排除 CHC 三台：该源 CHC 排期整段是错的（实测 12-05 家庭影院写「春娇与志明」，实际「巨额来电」），交给 SD-EPG 聚合包",
+      "exclude_channels": [
+        "CHC家庭影院",
+        "CHC动作电影",
+        "CHC影迷电影"
+      ]
     },
     {
       "name": "SD-EPG",
@@ -154,6 +159,21 @@
         "潍坊科教文化": "SDWF-SDWF4"
       },
       "slot_max_minutes": 240
+    },
+    {
+      "name": "tvmao-CHC",
+      "type": "tvmao",
+      "url": "https://www.tvmao.com/program/",
+      "base": "https://www.tvmao.com/program/",
+      "priority": 2,
+      "days": 7,
+      "channels": {
+        "CHC家庭影院": "CHC2",
+        "CHC动作电影": "CHC1",
+        "CHC影迷电影": "CHC3"
+      },
+      "slot_max_minutes": 240,
+      "_note": "电视猫的 CHC 三台页（CHC1 动作/CHC2 家庭/CHC3 影迷），只补 SD-EPG 聚合包缺的凌晨时段"
     }
   ],
   "min_fill_minutes": 1,
