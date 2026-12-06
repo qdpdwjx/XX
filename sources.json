@@ -159,7 +159,7 @@
       "type": "tvmao",
       "url": "https://www.tvmao.com/program/",
       "base": "https://www.tvmao.com/program/",
-      "priority": -1,
+      "priority": 3,
       "days": 7,
       "channels": {
         "潍坊新闻综合": "SDWF-SDWF1",
@@ -167,7 +167,8 @@
         "潍坊经济生活": "SDWF-SDWF3",
         "潍坊科教文化": "SDWF-SDWF4"
       },
-      "slot_max_minutes": 240
+      "slot_max_minutes": 240,
+      "_note": "电视猫潍坊 4 台页，priority 3：排在 sumingyd / SD-EPG / SD-EPG-agg 之后，只补它们没覆盖的时段。以前是 -1 抢在最前，导致 19:00 央视新闻联播被「潍坊新闻」盖住"
     },
     {
       "name": "tvmao-CHC",
