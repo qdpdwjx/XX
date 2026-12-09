@@ -805,12 +805,25 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
             continue
         names = load_playlist(path)
         entries, missing = [], []
+        seen_cid = set()
         for nm in names:
             cid = canon_of(nm, aliases, known)
             if cid and merged.get(cid):
                 entries.append((nm, cid))
+                seen_cid.add(cid)
             else:
                 missing.append(nm)
+        # 清单外的补充频道：清单本身没写、但播放器列表里有的台（如海峡卫视），
+        # 跟着清单包一起出 EPG，不计入命中/缺口统计
+        extra_added = []
+        for nm in spec.get("extra_channels") or cfg.get("list_extra_channels") or []:
+            cid = canon_of(str(nm), aliases, known)
+            if cid and merged.get(cid) and cid not in seen_cid:
+                entries.append((str(nm), cid))
+                seen_cid.add(cid)
+                extra_added.append(str(nm))
+        if extra_added:
+            log(f"[清单] {rel} 额外补入 {'、'.join(extra_added)}")
         if not entries:
             log(f"[清单] {rel} 一条也没匹配上")
             continue
@@ -831,6 +844,7 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
                 "matched": len(entries),
                 "missing": len(missing),
                 "missing_names": missing,
+                "extra_names": extra_added,
                 "gz_mb": round(l_gz / 1048576, 2),
             }
         )
