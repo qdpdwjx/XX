@@ -595,6 +595,15 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
     if placeholder_cids:
         log(f"[占位] 丢弃 {len(placeholder_cids)} 个只有频道名的假节目单：{'、'.join(placeholder_cids)}")
 
+    # 频道级源顺序：个别频道首源给的是模板化的粗排期（天天一样、动辄 7-8 小时的大块），
+    # 用 channel_sources 指定这些频道优先吃哪个源，其余源只在它没覆盖到的时段补。
+    chan_src_pref = {}
+    for raw_cid, names in (cfg.get("channel_sources") or {}).items():
+        key = canon_of(str(raw_cid), aliases, known)
+        if key and isinstance(names, list) and names:
+            chan_src_pref[key] = [str(n) for n in names]
+    src_name = {i: (parsed[i][0].get("name") or parsed[i][0].get("url")) for i in range(len(parsed))}
+
     merged = {}
     contrib = {}
     for cid, items in candidates.items():
@@ -603,7 +612,15 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
             by_src.setdefault(idx, []).append((start, stop, p))
         occupied = []
         accepted = []
-        for idx in sorted(by_src):
+        pref = chan_src_pref.get(cid)
+        if pref:
+            rank = {n: k for k, n in enumerate(pref)}
+            idx_order = sorted(by_src, key=lambda i: (rank.get(src_name.get(i, ""), 999), i))
+            if len(pref) < 99:
+                log(f"[源序] {cid} 按 {' → '.join(pref)} 取数")
+        else:
+            idx_order = sorted(by_src)
+        for idx in idx_order:
             own_last = None
             for start, stop, p in sorted(by_src[idx], key=lambda x: x[0]):
                 if own_last is not None and start < own_last:
