@@ -1,4 +1,4 @@
-#EXTM3U x-tvg-url="https://qdpdwjx.github.io/XX/epg-wjx.xml.gz"
+#EXTM3U x-tvg-url=""
 #EXTGRP:电视直播
 #EXTINF:-1 tvg-id="CCTV-1综合" tvg-name="CCTV-1综合" group-title="电视直播",CCTV-1综合
 http://ucdn-zte.sd.chinamobile.com:8089/shandong_cabletv.live.zte.com/223.99.253.7:8082/00/SNM/CHANNEL00000311/index.m3u8
