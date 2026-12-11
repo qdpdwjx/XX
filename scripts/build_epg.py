@@ -673,11 +673,18 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
         if not key:
             continue
         for extra in extras:
-            # 别名 id 要原样输出（播放器按 tvg-id 精确匹配），只去空白、不套 clean_name，
-            # 否则 "山东新闻频道" 会被归一成 "山东新闻" 而等于主 id 被丢掉
-            ex = re.sub(r"\s+", "", extra).upper()
-            if ex and ex != key:
-                id_alias.setdefault(key, []).append(ex)
+            # 别名 id 要原样输出（播放器按 tvg-id 精确匹配），不套 clean_name，
+            # 否则 "山东新闻频道" 会被归一成 "山东新闻" 而等于主 id 被丢掉。
+            # 带空格的英文 id（"TVBS HD"）有两种写法习惯，原样和去空格大写各出一个；
+            # 中文名的去空格大写版等于原名，不会重复
+            raw = str(extra).strip()
+            variants = [raw]
+            squeezed = re.sub(r"\s+", "", raw).upper()
+            if squeezed != raw:
+                variants.append(squeezed)
+            for ex in variants:
+                if ex and ex != key and ex not in id_alias.get(key, []):
+                    id_alias.setdefault(key, []).append(ex)
 
     def tv_root():
         tv = ET.Element("tv")
