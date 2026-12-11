@@ -61,9 +61,13 @@
     ],
     "TVBS新闻台": [
       "TVBS新闻",
-      "TVBS HD",
       "TVBS新聞HD",
       "TVBS新闻HD"
+    ],
+    "TVBS": [
+      "TVBS HD",
+      "TVBS综合台",
+      "TVBS高清"
     ]
   },
   "channel_lists": [
@@ -71,14 +75,14 @@
       "name": "wjx",
       "file": "playlist/wjx.txt",
       "output": "epg-wjx",
-      "extra_channels": ["海峡卫视"],
+      "extra_channels": ["海峡卫视", "TVBS"],
       "_note": "山东移动 IPTV 直播源清单，只给这份源里的频道出 EPG，频道 id 用清单里的原名"
     },
     {
       "name": "mao",
       "file": "playlist/mao.txt",
       "output": "epg-mao",
-      "extra_channels": ["海峡卫视"],
+      "extra_channels": ["海峡卫视", "TVBS"],
       "_note": "mao.php 那套山东移动源，频道 id 用清单原名"
     }
   ],

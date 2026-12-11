@@ -848,7 +848,7 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
                 "file": rel,
                 "output": prefix + ".xml.gz",
                 "total": len(names),
-                "matched": len(entries),
+                "matched": len(entries) - len(extra_added),
                 "missing": len(missing),
                 "missing_names": missing,
                 "extra_names": extra_added,
