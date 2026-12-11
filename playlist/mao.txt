@@ -194,6 +194,6 @@ CHC动作电影,http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL00002030/index
 凤凰卫视香港台,http://bobohome.ignorelist.com:20247/fengshows?id=3.m3u8
 中天新闻台,http://128.14.206.166/pull-f5.flive.douyincdn.com/live/ztxw.flv
 寰宇新闻台,http://128.14.206.166/pull-f5.flive.douyincdn.com/live/hyxw.flv
-TVBS新闻台,https://d2jc41c1shgcol.cloudfront.net/live/tvbsnewsqt/playlist.m3u8
+TVBSHD,https://d2jc41c1shgcol.cloudfront.net/live/tvbsnewsqt/playlist.m3u8
 民视新闻台,https://livedata.cloudokyo.cloud/hls/094041f3-7cb6-4dd1-a2e6-de1b1e6c8d29/hls_480p/video.m3u8
 电影娱乐信息,https://live-auth.51kandianshi.com/szgd/csztv4.m3u8
