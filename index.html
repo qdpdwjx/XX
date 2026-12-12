@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPG 订阅地址</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; padding:32px 20px; background:#0f1115; color:#e6e6e6;
+         font:15px/1.7 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .sub { color:#8b93a1; margin-bottom:24px; font-size:13px; }
+  .card { background:#171a21; border:1px solid #232833; border-radius:10px;
+          padding:16px 18px; margin-bottom:16px; }
+  .card h2 { font-size:15px; margin:0 0 10px; color:#cdd3de; font-weight:600; }
+  a { color:#6ea8fe; text-decoration:none; word-break:break-all; }
+  code { background:#0f1115; padding:2px 6px; border-radius:4px; color:#c9d1d9; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:6px 8px; border-bottom:1px solid #232833; }
+  .ok { color:#3fb950; } .bad { color:#f85149; } .err { color:#8b93a1; font-size:12px; }
+  .grid { display:flex; gap:14px; flex-wrap:wrap; }
+  .kpi { flex:1; min-width:120px; }
+  .kpi b { display:block; font-size:24px; color:#e6e6e6; }
+  .kpi span { color:#8b93a1; font-size:12px; }
+</style>
+</head>
+<body>
+  <h1>EPG 节目单</h1>
+  <div class="sub">生成于 2026-12-12 18:49:00（UTC+8）· 时间窗口 2026-12-12 06:49 → 2026-12-15 18:49</div>
+
+  <div class="card grid">
+    <div class="kpi"><b>830</b><span>频道</span></div>
+    <div class="kpi"><b>44992</b><span>节目条目</span></div>
+    <div class="kpi"><b>1.13 MB</b><span>完整包 (gz)</span></div>
+    <div class="kpi"><b>0.38 MB</b><span>精简包 (gz)</span></div>
+  </div>
+
+  <div class="card">
+    <h2>订阅地址</h2>
+    <p>完整包：<a href="epg.xml.gz">epg.xml.gz</a> · <a href="epg.xml">epg.xml</a>（未压缩，体积大）</p>
+    <p>国内加速（Pages 抽风时按 fastly → gcore 降级）：<br>
+      <a href="https://fastly.jsdelivr.net/gh/qdpdwjx/XX@dist/epg.xml.gz">https://fastly.jsdelivr.net/gh/qdpdwjx/XX@dist/epg.xml.gz</a><br>
+      <a href="https://gcore.jsdelivr.net/gh/qdpdwjx/XX@dist/epg.xml.gz">https://gcore.jsdelivr.net/gh/qdpdwjx/XX@dist/epg.xml.gz</a>（备用，缓存刷新最慢）</p>
+    <p>精简包（央视+卫视，弱设备推荐）：<a href="epg-mini.xml.gz">epg-mini.xml.gz</a> · <a href="epg-mini.xml">epg-mini.xml</a></p>
+    <p>频道对照表：<a href="channels.txt">channels.txt</a> · 生成状态：<a href="status.json">status.json</a></p>
+  </div>
+  <div class="card">
+    <h2>按清单出包 · wjx</h2>
+    <p>订阅：<a href="epg-wjx.xml.gz">epg-wjx.xml.gz</a> · 对照表：<a href="epg-wjx-channels.txt">epg-wjx-channels.txt</a></p>
+    <p>国内加速：<a href="https://fastly.jsdelivr.net/gh/qdpdwjx/XX@dist/epg-wjx.xml.gz">fastly.jsdelivr.net/gh/qdpdwjx/XX@dist/epg-wjx.xml.gz</a></p>
+    <p>备用加速：<a href="https://gcore.jsdelivr.net/gh/qdpdwjx/XX@dist/epg-wjx.xml.gz">gcore.jsdelivr.net/gh/qdpdwjx/XX@dist/epg-wjx.xml.gz</a></p>
+    <p>清单 134 个频道，命中 124 个；无节目数据 10 个：黄岛新闻综合、即墨综合、高密综合、新泰综合、东平综合、肥城综合、潍坊高新区、短剧影视、电影娱乐信息、1905电影网</p>
+  </div>
+  <div class="card">
+    <h2>按清单出包 · mao</h2>
+    <p>订阅：<a href="epg-mao.xml.gz">epg-mao.xml.gz</a> · 对照表：<a href="epg-mao-channels.txt">epg-mao-channels.txt</a></p>
+    <p>国内加速：<a href="https://fastly.jsdelivr.net/gh/qdpdwjx/XX@dist/epg-mao.xml.gz">fastly.jsdelivr.net/gh/qdpdwjx/XX@dist/epg-mao.xml.gz</a></p>
+    <p>备用加速：<a href="https://gcore.jsdelivr.net/gh/qdpdwjx/XX@dist/epg-mao.xml.gz">gcore.jsdelivr.net/gh/qdpdwjx/XX@dist/epg-mao.xml.gz</a></p>
+    <p>清单 135 个频道，命中 126 个；无节目数据 9 个：黄岛综合、即墨综合、高密综合、新泰综合、东平综合、肥城综合、潍坊高新区、智慧康养、电影娱乐信息</p>
+  </div>
+
+  <div class="card">
+    <h2>数据源</h2>
+    <table>
+      <tr><th>源</th><th>状态</th><th>频道</th><th>节目</th><th>大小</th><th>耗时</th><th>错误</th></tr>
+      <tr><td>sumingyd</td><td class='ok'>成功</td><td>1368</td><td>309917</td><td>90946.9 KB</td><td>7.4 s</td><td class='err'></td></tr>
+      <tr><td>SD-EPG</td><td class='ok'>成功</td><td>159</td><td>35088</td><td>5601.2 KB</td><td>1.0 s</td><td class='err'></td></tr>
+      <tr><td>SD-EPG-agg</td><td class='ok'>成功</td><td>521</td><td>96015</td><td>35662.4 KB</td><td>2.8 s</td><td class='err'></td></tr>
+      <tr><td>tvmao-CHC</td><td class='ok'>成功</td><td>3</td><td>252</td><td>1001.5 KB</td><td>14.3 s</td><td class='err'></td></tr>
+      <tr><td>SD-EPG-false</td><td class='ok'>成功</td><td>11</td><td>792</td><td>179.8 KB</td><td>0.3 s</td><td class='err'></td></tr>
+      <tr><td>tvmao-潍坊</td><td class='ok'>成功</td><td>4</td><td>560</td><td>1485.2 KB</td><td>8.5 s</td><td class='err'></td></tr>
+      <tr><td>112114-origin</td><td class='ok'>成功</td><td>529</td><td>18603</td><td>2860.0 KB</td><td>0.5 s</td><td class='err'></td></tr>
+      <tr><td>epg.pw</td><td class='ok'>成功</td><td>674</td><td>33287</td><td>8074.5 KB</td><td>1.6 s</td><td class='err'></td></tr>
+      <tr><td>51zmt</td><td class='ok'>成功</td><td>76</td><td>5479</td><td>786.2 KB</td><td>10.3 s</td><td class='err'></td></tr>
+      <tr><td>112114</td><td class='ok'>成功</td><td>529</td><td>18586</td><td>2856.5 KB</td><td>10.1 s</td><td class='err'></td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>在 TVBox / DIYP 里怎么填</h2>
+    <p>TVBox 配置：<code>"epg": "https://你的域名/epg.xml.gz"</code></p>
+    <p>DIYP：EPG 接口填 <code>https://你的域名/epg.xml.gz</code></p>
+    <p>m3u 头部：<code>#EXTM3U x-tvg-url="https://你的域名/epg.xml.gz"</code></p>
+  </div>
+</body>
+</html>
