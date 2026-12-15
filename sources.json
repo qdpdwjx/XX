@@ -70,6 +70,7 @@
       "TVBS高清"
     ]
   },
+  "title_tidy_channels": ["军旅剧场"],
   "channel_lists": [
     {
       "name": "wjx",
@@ -88,7 +89,8 @@
   ],
   "channel_sources": {
     "_note": "频道级取数顺序：这些频道按列表里的源依次占位，列表外的源只在没覆盖的时段补。用于首源是模板化粗块、但明细只给当天的频道",
-    "大湾区卫视": ["epg.pw", "112114-origin", "112114", "SD-EPG-agg", "sumingyd"]
+    "大湾区卫视": ["epg.pw", "112114-origin", "112114", "SD-EPG-agg", "sumingyd"],
+    "军旅剧场": ["SD-EPG-agg", "sumingyd"]
   },
   "sources": [
     {

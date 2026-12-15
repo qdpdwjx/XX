@@ -320,6 +320,21 @@ def clean_name(name: str) -> str:
 
 
 
+def tidy_title(title: str) -> str:
+    """清理付费剧场频道那种「剧名HD-《剧名》 第12集HD」「24_虎胆神鹰」的脏标题。"""
+    t = unicodedata.normalize("NFKC", title or "").strip()
+    m = re.match(r"^(\d{1,3})_(.+)$", t)
+    if m:  # 源里把集数塞成前缀：24_虎胆神鹰
+        t = f"{m.group(2).strip()} 第{int(m.group(1))}集"
+    m = re.match(r"^(.+?)HD\s*[-－—]\s*(.+)$", t, re.I)
+    if m and m.group(1).strip() in m.group(2):
+        t = m.group(2)  # 前段只是剧名的重复，留后段
+    t = t.replace("《", "").replace("》", "")
+    t = re.sub(r"\s*HD$", "", t, flags=re.I)
+    t = re.sub(r"[\s\u3000]+", " ", t).strip(" -－_")
+    return t or title
+
+
 def _same_as_channel(title: str, cid: str) -> bool:
     """标题归一化后是否就等于频道名本身（占位节目的特征）。"""
     t = re.sub(r"[\s\u3000]+", "", title or "").upper()
@@ -634,6 +649,17 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
                     contrib[idx] = contrib.get(idx, 0) + 1
         occupied.sort()
         merged[cid] = sorted(accepted, key=lambda x: x[0])
+
+    # 少数频道源标题带一堆排版噪声（付费剧场：「红色使命HD-《红色使命》 第12集HD」「24_虎胆神鹰」），
+    # 配置里点名才清，避免改动其他台本来正常的标题
+    tidy_cids = {
+        canon_of(str(x), aliases, known) or str(x)
+        for x in (cfg.get("title_tidy_channels") or [])
+    }
+    for cid in list(merged):
+        if cid in tidy_cids:
+            for _s, _e, p in merged[cid]:
+                p["title"] = tidy_title(p["title"])
 
     # 节目太少的频道多半是源里只有一两条残缺数据，留着反而让人以为 EPG 坏了
     for idx, cnt in contrib.items():
