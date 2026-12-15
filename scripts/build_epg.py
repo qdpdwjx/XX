@@ -648,7 +648,20 @@ def build(cfg: dict, out_dir: str, aliases: dict) -> int:
                     occupied.append((gs, ge))
                     contrib[idx] = contrib.get(idx, 0) + 1
         occupied.sort()
-        merged[cid] = sorted(accepted, key=lambda x: x[0])
+        # 相邻同标题且首尾相接的段合并成一条：跨零点兜底时常留出 23:59-00:00 这种 1 分钟碎片，
+        # 播放器上会闪一下「节目已切换」再切回来
+        squashed = []
+        for gs, ge, p in sorted(accepted, key=lambda x: x[0]):
+            if (
+                squashed
+                and squashed[-1][2]["title"] == p["title"]
+                and timedelta(0) <= gs - squashed[-1][1] <= timedelta(minutes=1)
+            ):
+                s0, _e0, p0 = squashed[-1]
+                squashed[-1] = (s0, ge, p0)
+            else:
+                squashed.append((gs, ge, p))
+        merged[cid] = squashed
 
     # 少数频道源标题带一堆排版噪声（付费剧场：「红色使命HD-《红色使命》 第12集HD」「24_虎胆神鹰」），
     # 配置里点名才清，避免改动其他台本来正常的标题
