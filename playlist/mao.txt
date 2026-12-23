@@ -186,6 +186,11 @@ CHC动作电影,http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL00002030/index
 浙江卫视 4K,http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL40000008/index.m3u8
 东方卫视 4K,http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL40000009/index.m3u8
 四川卫视 4K,http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL40000010/index.m3u8
+贵州卫视 4K,http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL40000012/index.m3u8
+辽宁卫视 4K,http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL40000013/index.m3u8
+重庆卫视 4K,http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL40000014/index.m3u8
+江西卫视 4K,http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL40000015/index.m3u8
+天津卫视 4K,http://ucdn.sd.chinamobile.com:8089/00/SNM/CHANNEL40000016/index.m3u8
 军旅剧场,http://naslmd2.myqnapcloud.com:4022/udp/239.3.1.68:4120
 凤凰卫视中文台,http://bobohome.ignorelist.com:20247/fengshows?id=2.m3u8
 凤凰卫视资讯台,http://bobohome.ignorelist.com:20247/fengshows?id=1.m3u8
