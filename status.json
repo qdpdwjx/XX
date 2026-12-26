@@ -1,0 +1,200 @@
+{
+  "generated_at": "2026-12-27 00:43:00",
+  "timezone": "+0800",
+  "window": [
+    "2026-12-26 12:43",
+    "2026-12-30 00:43"
+  ],
+  "channels": 819,
+  "programmes": 42346,
+  "outputs": [
+    {
+      "file": "epg.xml.gz",
+      "channels": 819,
+      "raw_mb": 11.88,
+      "gz_mb": 1.15
+    },
+    {
+      "file": "epg-mini.xml.gz",
+      "channels": 112,
+      "raw_mb": 3.76,
+      "gz_mb": 0.38
+    },
+    {
+      "file": "epg-wjx.xml.gz",
+      "channels": 129,
+      "raw_mb": 7.35,
+      "gz_mb": 0.63
+    },
+    {
+      "file": "epg-mao.xml.gz",
+      "channels": 131,
+      "raw_mb": 7.51,
+      "gz_mb": 0.64
+    }
+  ],
+  "sources": [
+    {
+      "name": "sumingyd",
+      "url": "https://raw.githubusercontent.com/sumingyd/xml/main/epg.xml.gz",
+      "ok": true,
+      "channels": 1135,
+      "programmes": 324059,
+      "kb": 118527.8,
+      "seconds": 8.0,
+      "used": 10562
+    },
+    {
+      "name": "SD-EPG",
+      "url": "https://raw.githubusercontent.com/sggc/SD-EPG/main/EPG/sdm.xml.gz",
+      "ok": true,
+      "channels": 159,
+      "programmes": 36470,
+      "kb": 5767.9,
+      "seconds": 0.9,
+      "used": 1113
+    },
+    {
+      "name": "SD-EPG-agg",
+      "url": "https://raw.githubusercontent.com/sggc/SD-EPG/main/EPG/sggc.xml.gz",
+      "ok": true,
+      "channels": 522,
+      "programmes": 94831,
+      "kb": 35433.9,
+      "seconds": 2.9,
+      "used": 16581
+    },
+    {
+      "name": "tvmao-CHC",
+      "url": "https://www.tvmao.com/program/",
+      "ok": true,
+      "channels": 3,
+      "programmes": 280,
+      "kb": 1010.9,
+      "seconds": 8.2,
+      "used": 1
+    },
+    {
+      "name": "SD-EPG-false",
+      "url": "https://raw.githubusercontent.com/sggc/SD-EPG/main/EPG/false.xml.gz",
+      "ok": true,
+      "channels": 11,
+      "programmes": 792,
+      "kb": 179.8,
+      "seconds": 0.1,
+      "used": 11
+    },
+    {
+      "name": "tvmao-潍坊",
+      "url": "https://www.tvmao.com/program/",
+      "ok": true,
+      "channels": 4,
+      "programmes": 560,
+      "kb": 1485.2,
+      "seconds": 5.9,
+      "used": 77
+    },
+    {
+      "name": "112114-origin",
+      "url": "https://epg.112114.xyz/pp.xml",
+      "ok": true,
+      "channels": 480,
+      "programmes": 15341,
+      "kb": 2332.5,
+      "seconds": 0.7,
+      "used": 8450
+    },
+    {
+      "name": "epg.pw",
+      "url": "https://epg.pw/xmltv/epg_CN.xml.gz",
+      "ok": true,
+      "channels": 695,
+      "programmes": 38254,
+      "kb": 9282.6,
+      "seconds": 1.8,
+      "used": 8525
+    },
+    {
+      "name": "51zmt",
+      "url": "https://gitee.com/taksssss/tv/raw/main/epg/51zmt.xml.gz",
+      "ok": true,
+      "channels": 101,
+      "programmes": 7394,
+      "kb": 1066.5,
+      "seconds": 7.2,
+      "used": 59
+    },
+    {
+      "name": "112114",
+      "url": "https://gitee.com/taksssss/tv/raw/main/epg/112114.xml.gz",
+      "ok": true,
+      "channels": 525,
+      "programmes": 18801,
+      "kb": 2891.6,
+      "seconds": 8.8,
+      "used": 1066
+    }
+  ],
+  "channel_lists": [
+    {
+      "name": "wjx",
+      "file": "playlist/wjx.txt",
+      "output": "epg-wjx.xml.gz",
+      "total": 138,
+      "matched": 128,
+      "missing": 10,
+      "missing_names": [
+        "黄岛新闻综合",
+        "即墨综合",
+        "高密综合",
+        "新泰综合",
+        "东平综合",
+        "肥城综合",
+        "潍坊高新区",
+        "短剧影视",
+        "电影娱乐信息",
+        "1905电影网"
+      ],
+      "extra_names": [
+        "海峡卫视"
+      ],
+      "gz_mb": 0.63
+    },
+    {
+      "name": "mao",
+      "file": "playlist/mao.txt",
+      "output": "epg-mao.xml.gz",
+      "total": 139,
+      "matched": 130,
+      "missing": 9,
+      "missing_names": [
+        "黄岛综合",
+        "即墨综合",
+        "高密综合",
+        "新泰综合",
+        "东平综合",
+        "肥城综合",
+        "潍坊高新区",
+        "智慧康养",
+        "电影娱乐信息"
+      ],
+      "extra_names": [
+        "海峡卫视"
+      ],
+      "gz_mb": 0.64
+    }
+  ],
+  "placeholder_channels": [
+    "临朐综合",
+    "奎文电视台",
+    "青州综合",
+    "青州文化旅游",
+    "诸城综合",
+    "寿光综合",
+    "寿光蔬菜",
+    "安丘综合",
+    "高密综合",
+    "昌邑综合",
+    "星空购物"
+  ]
+}
